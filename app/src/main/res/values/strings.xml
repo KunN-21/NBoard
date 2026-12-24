@@ -1140,6 +1140,8 @@
     </plurals>
 
     <string name="nboard__voice">Voice input</string>
+    <string name="nboard__voice_disabled">Turn on “{name}”, then tap the microphone again</string>
+    <string name="nboard__voice_missing">No voice input found. Install or update “Speech Recognition &amp; Synthesis” by Google</string>
     <string name="nboard__theme">Theme</string>
     <string name="nboard__settings">Settings</string>
     <string name="nboard__select_text">Select text</string>

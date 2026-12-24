@@ -56,6 +56,8 @@
     <string name="sticker__saved_toast">Đã lưu sticker</string>
     <string name="sticker__add_copied">+ Vừa chép</string>
     <string name="nboard__voice">Nhập bằng giọng nói</string>
+    <string name="nboard__voice_disabled">Hãy bật “{name}” rồi chạm lại micro</string>
+    <string name="nboard__voice_missing">Chưa có công cụ nhập giọng nói. Hãy cài hoặc cập nhật “Speech Recognition &amp; Synthesis” của Google</string>
     <string name="nboard__theme">Chủ đề</string>
     <string name="nboard__settings">Cài đặt</string>
     <string name="nboard__select_text">Chọn văn bản</string>

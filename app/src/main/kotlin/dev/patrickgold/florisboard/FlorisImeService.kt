@@ -23,6 +23,7 @@ import android.content.res.Configuration
 import android.inputmethodservice.ExtractEditText
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.util.Size
 import android.util.TypedValue
 import android.view.Gravity
@@ -118,7 +119,7 @@ import org.florisboard.lib.android.AndroidInternalR
 import org.florisboard.lib.android.AndroidVersion
 import org.florisboard.lib.android.isOrientationLandscape
 import org.florisboard.lib.android.isOrientationPortrait
-import org.florisboard.lib.android.showShortToastSync
+import org.florisboard.lib.android.showLongToastSync
 import org.florisboard.lib.android.systemServiceOrNull
 import org.florisboard.lib.compose.ProvideLocalizedResources
 import org.florisboard.lib.kotlin.collectIn
@@ -253,7 +254,17 @@ class FlorisImeService : LifecycleInputMethodService() {
                     }
                 }
             }
-            ims.showShortToastSync("Failed to find voice IME, do you have one installed?")
+            // Android only lets us switch to an enabled IME, so send the user to the page that enables it.
+            val disabled = imm.inputMethodList.firstOrNull { el ->
+                (0 until el.subtypeCount).any { el.getSubtypeAt(it).mode == "voice" }
+            }
+            if (disabled == null) {
+                ims.showLongToastSync(R.string.nboard__voice_missing)
+            } else {
+                ims.showLongToastSync(R.string.nboard__voice_disabled, "name" to disabled.loadLabel(ims.packageManager))
+                ims.requestHideSelf(0)
+                ims.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
             return false
         }
     }
