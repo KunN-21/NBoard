@@ -48,6 +48,10 @@ Chưa có: gõ VNI, gõ trượt cho tiếng Việt, gợi ý bằng AI hoặc �
 
 App không có quyền Internet. Xem [PRIVACY.md](PRIVACY.md).
 
+## Cài đặt
+
+Tải file APK ở trang [Releases](https://github.com/KunN-21/NBoard/releases/latest), mở file và cho phép cài từ nguồn này. Sau đó mở NBoard và làm theo hướng dẫn để bật bàn phím.
+
 ## Build
 
 Cần JDK 17 trở lên và Android SDK 36.
