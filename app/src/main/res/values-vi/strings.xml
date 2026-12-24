@@ -609,6 +609,8 @@
     <string name="about__version__title">Phiên bản</string>
     <string name="about__version_copied__title">Đã sao chép số phiên bản</string>
     <string name="about__version_copied__error">Đã xảy ra lỗi: {error_message}</string>
+    <string name="about__check_update__title">Kiểm tra bản mới</string>
+    <string name="about__check_update__summary">Mở bản phát hành mới nhất trên GitHub bằng trình duyệt</string>
     <string name="about__changelog__title">Nhật ký thay đổi</string>
     <string name="about__changelog__summary">Có gì mới</string>
     <string name="about__repository__title">Kho mã nguồn (GitHub)</string>

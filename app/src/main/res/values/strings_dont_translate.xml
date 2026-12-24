@@ -3,6 +3,7 @@
     <string name="florisboard__issue_tracker_url" translatable="false">https://github.com/KunN-21/NBoard/issues</string>
     <string name="florisboard__privacy_policy_url" translatable="false">https://github.com/KunN-21/NBoard/blob/main/PRIVACY.md</string>
     <string name="florisboard__changelog_url" translatable="false">https://github.com/KunN-21/NBoard/releases/tag/v{version}</string>
+    <string name="nboard__latest_release_url" translatable="false">https://github.com/KunN-21/NBoard/releases/latest</string>
     <string name="florisboard__commit_by_hash_url" translatable="false">https://github.com/KunN-21/NBoard/commit/{hash}</string>
     <string name="florisboard__internal_key_codes_url" translatable="false">https://github.com/florisboard/florisboard/blob/v0.5.2/app/src/main/kotlin/dev/patrickgold/florisboard/ime/text/key/KeyCode.kt</string>
     <string name="florisboard__character_key_codes_url" translatable="false">https://unicode-table.com/en</string>

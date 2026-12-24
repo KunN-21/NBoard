@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Update
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Policy
@@ -94,6 +95,12 @@ fun AboutScreen() = FlorisScreen {
                     ).show()
                 }
             },
+        )
+        Preference(
+            icon = Icons.Default.Update,
+            title = stringRes(R.string.about__check_update__title),
+            summary = stringRes(R.string.about__check_update__summary),
+            onClick = { context.launchUrl(R.string.nboard__latest_release_url) },
         )
         Preference(
             icon = Icons.Default.History,

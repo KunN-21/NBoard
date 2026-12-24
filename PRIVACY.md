@@ -25,4 +25,4 @@ Tính năng sao lưu trong NBoard tạo một tệp do bạn chọn nơi lưu. T
 
 ## Liên kết ra ngoài
 
-Một số nút trong phần cài đặt mở trình duyệt, ví dụ trang mã nguồn hoặc kho tiện ích của FlorisBoard. Khi đó, chính sách của trang được mở sẽ áp dụng.
+Một số nút trong phần cài đặt mở trình duyệt, ví dụ **Kiểm tra bản mới** (trang Releases trên GitHub), trang mã nguồn hoặc kho tiện ích của FlorisBoard. NBoard không tự kiểm tra bản mới. Khi đó, chính sách của trang được mở sẽ áp dụng.
