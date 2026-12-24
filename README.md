@@ -4,7 +4,9 @@
 
 # NBoard
 
-**Bàn phím tiếng Việt cho Android: mã nguồn mở, nhẹ, chạy hoàn toàn trên máy.**
+**Bàn phím tiếng Việt cho Android, nặng 6 MB. Gõ Telex, tự làm sticker, không có quyền Internet.**
+
+[**⬇ Tải APK**](https://github.com/KunN-21/NBoard/releases/latest) · [Tính năng](#tính-năng) · [Quyền riêng tư](PRIVACY.md) · [Đóng góp](CONTRIBUTING.md)
 
 ![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?logo=kotlin&logoColor=white)
@@ -17,12 +19,28 @@
 
 *An open-source Vietnamese keyboard for Android 8.0+, based on [FlorisBoard](https://github.com/florisboard/florisboard). It works offline and has no Internet permission.*
 
-## Điểm nổi bật
+## Vì sao chọn NBoard?
 
-- 🔒 **Riêng tư**: không có quyền Internet, không quảng cáo, không cần tài khoản.
-- 🪶 **Nhẹ**: file APK khoảng 6 MB, không có dịch vụ chạy nền riêng.
-- 🇻🇳 **Làm cho tiếng Việt**: gõ Telex, gợi ý và tự sửa lỗi bằng từ điển tiếng Việt có sẵn trên máy.
-- 🎨 **Sticker của riêng bạn**: tạo từ ảnh trong máy, xóa nền rồi gửi ngay từ bàn phím.
+- 🪶 **Nhẹ**: APK khoảng 6 MB, không có dịch vụ chạy nền riêng.
+- 🔒 **Riêng tư**: app không có quyền Internet nên không thể tự gửi nội dung bạn gõ lên mạng. Không quảng cáo, không cần tài khoản.
+- 🇻🇳 **Làm cho tiếng Việt**: Telex, gợi ý và tự sửa lỗi theo từ điển tiếng Việt trên máy, bỏ dấu kiểu cũ hoặc kiểu mới.
+- 🎨 **Sticker của riêng bạn**: biến ảnh trong máy thành sticker rồi gửi ngay từ bàn phím.
+
+## Nhẹ đến mức nào?
+
+| | NBoard 0.6.9 | Gboard 17.2.2 |
+|---|---:|---:|
+| Dung lượng APK | **6,3 MB** | 92,1 MB |
+| RAM khi bàn phím đang mở (PSS) | **59 MB** | 161 MB |
+
+<details>
+<summary>Cách đo và giới hạn của phép đo</summary>
+
+- Đo tháng 12/2026 trên emulator Android x86_64 (API 37): cùng một trang, cùng 21 lần chạm phím, chờ 12 giây rồi đọc `TOTAL PSS` bằng `dumpsys meminfo`. Số trong bảng là trung vị của 5 lần.
+- Gboard là bản cài sẵn trên emulator, dùng ngôn ngữ mặc định. Dung lượng tải từ Google Play có thể khác.
+- Gboard có nhiều tính năng mà NBoard không có, ví dụ gõ trượt và nhiều ngôn ngữ hơn. Con số trên máy của bạn có thể khác.
+
+</details>
 
 ## Ảnh chụp
 
@@ -34,14 +52,29 @@
 
 ## Tính năng
 
-- **Gõ Telex**: giữ nguyên từ tiếng Anh như `web`, `wifi`.
-- **Kiểu đặt dấu**: chọn kiểu cũ (`hòa`, `thúy`, `khỏe`) hoặc kiểu mới (`hoà`, `thuý`, `khoẻ`) trong **Cài đặt → Gõ chữ → Kiểu đặt dấu Telex**. Gợi ý và tự sửa lỗi cũng theo kiểu bạn chọn. Mặc định là kiểu cũ.
-- **Gợi ý từ**: hoàn thành từ đang gõ và đoán từ kế tiếp, học theo thói quen của bạn ngay trên máy.
-- **Tự sửa lỗi gõ**: dựa trên vị trí chạm, độ phổ biến của từ và từ đứng trước.
-- **Sticker**: tạo từ ảnh trong máy, xóa nền, gửi vào app nhận ảnh từ bàn phím.
-- **Bảng nhớ tạm**: lịch sử, ghim, xóa từng mục. Không lưu nội dung chép khi đang ở ô mật khẩu.
-- **Ghi chú và gõ tắt**: lưu đoạn hay dùng và chèn bằng một chạm.
-- **Emoji, chủ đề, chế độ một tay, chế độ ẩn danh** từ nền FlorisBoard.
+### Gõ tiếng Việt
+
+- **Telex**: `tieengs vieetj` → `tiếng việt`, còn `web`, `wifi` được giữ nguyên.
+- **Kiểu đặt dấu**: kiểu cũ (`hòa`, `thúy`, `khỏe`) hoặc kiểu mới (`hoà`, `thuý`, `khoẻ`). Chọn trong **Cài đặt → Gõ chữ → Kiểu đặt dấu Telex**. Gợi ý và tự sửa lỗi cũng theo kiểu bạn chọn. Mặc định là kiểu cũ.
+- **Gợi ý từ**: hoàn thành từ đang gõ, đoán từ kế tiếp và học thói quen của bạn ngay trên máy.
+- **Tự sửa lỗi**: dựa trên vị trí chạm, độ phổ biến của từ và từ đứng trước.
+- **Gõ tắt**: ví dụ `ko` → `không`. Bạn tự thêm các từ của mình.
+
+### Sticker từ ảnh của bạn
+
+1. Chọn ảnh trong máy và cắt khung.
+2. Chạm **Xóa nền**, rồi dùng cọ **Tẩy** hoặc **Giữ lại** để chỉnh.
+3. Lưu và gửi ngay từ bàn phím.
+
+Mọi bước đều chạy trên máy. Nếu app không nhận ảnh từ bàn phím, NBoard chép sticker để bạn dán.
+
+### Tiện ích hằng ngày
+
+- **Bảng nhớ tạm**: xem lại, ghim và xóa từng mục. Không lưu nội dung chép khi đang ở ô mật khẩu.
+- **Ghi chú**: lưu đoạn hay dùng và chèn bằng một chạm.
+- **Emoji**: tìm bằng tiếng Việt.
+- **Nhập giọng nói**: chạm micro để mở Google Voice Typing hoặc công cụ giọng nói khác trên máy. Công cụ đó xử lý âm thanh, không phải NBoard.
+- **Chủ đề, hàng phím số, chế độ một tay, chế độ ẩn danh**.
 
 Chưa có: gõ VNI, gõ trượt cho tiếng Việt, gợi ý bằng AI hoặc đám mây.
 
@@ -51,7 +84,13 @@ App không có quyền Internet. Xem [PRIVACY.md](PRIVACY.md).
 
 ## Cài đặt
 
-Tải file APK ở trang [Releases](https://github.com/KunN-21/NBoard/releases/latest), mở file và cho phép cài từ nguồn này. Sau đó mở NBoard và làm theo hướng dẫn để bật bàn phím.
+1. Tải file APK ở trang [Releases](https://github.com/KunN-21/NBoard/releases/latest).
+2. Mở file và cho phép cài từ nguồn này.
+3. Mở NBoard và làm theo hướng dẫn để bật bàn phím.
+
+**Cập nhật**: vào **Cài đặt → Giới thiệu → Kiểm tra bản mới**, tải APK mới và cài đè. Dữ liệu được giữ nguyên. NBoard không tự kiểm tra bản mới vì app không có quyền Internet.
+
+**Micro chưa hoạt động?** Chạm micro, bật **Google Voice Typing** trong trang vừa mở, rồi chạm micro lại.
 
 ## Build
 
@@ -59,8 +98,7 @@ Cần JDK 17 trở lên và Android SDK 36.
 
 ```bash
 ./gradlew assembleDebug        # Windows: gradlew.bat assembleDebug
-./gradlew testDebugUnitTest
-./gradlew :app:lintDebug
+scripts/check.sh               # test, lint, build; Windows: chạy bằng Git Bash
 ./gradlew installDebug
 ```
 
@@ -70,7 +108,7 @@ Từ điển `vi.txt` được dựng bằng [`utils/build_vi_dictionary.py`](ut
 
 ## Đóng góp
 
-Xem [CONTRIBUTING.md](CONTRIBUTING.md).
+Báo lỗi, góp ý và pull request đều được chào đón. Bắt đầu từ [CONTRIBUTING.md](CONTRIBUTING.md); các bước làm việc chung nằm trong [docs/WORKFLOW.md](docs/WORKFLOW.md).
 
 ## Giấy phép và ghi công
 

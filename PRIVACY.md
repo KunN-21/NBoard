@@ -17,6 +17,10 @@ NBoard không có quyền Internet, không có quảng cáo và không có công
 - NBoard không lưu nội dung chép khi đang ở ô mật khẩu.
 - Sticker chỉ rời khỏi NBoard khi bạn chạm để gửi hoặc chia sẻ.
 
+## Nhập giọng nói
+
+Nút micro chuyển sang công cụ giọng nói bạn đã bật trên máy, ví dụ Google Voice Typing. NBoard không ghi âm và không có quyền dùng micro. Chính sách của công cụ đó sẽ áp dụng cho âm thanh.
+
 ## Sao lưu
 
 Nếu bạn bật sao lưu của Android, hệ thống có thể sao lưu cài đặt, chủ đề, bố cục và từ điển cá nhân của NBoard. Từ đã học, bảng nhớ tạm, ghi chú, gõ tắt và sticker không nằm trong bản sao lưu này.
