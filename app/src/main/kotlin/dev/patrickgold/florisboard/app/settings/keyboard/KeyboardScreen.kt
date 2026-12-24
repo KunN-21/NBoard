@@ -25,7 +25,6 @@ import dev.patrickgold.florisboard.ime.input.CapitalizationBehavior
 import dev.patrickgold.florisboard.ime.keyboard.SpaceBarMode
 import dev.patrickgold.florisboard.ime.landscapeinput.LandscapeInputUiMode
 import dev.patrickgold.florisboard.ime.onehanded.OneHandedMode
-import dev.patrickgold.florisboard.ime.telex.ToneStyle
 import dev.patrickgold.florisboard.ime.text.key.KeyHintMode
 import dev.patrickgold.florisboard.ime.text.key.UtilityKeyAction
 import dev.patrickgold.florisboard.lib.compose.FlorisScreen
@@ -86,11 +85,6 @@ fun KeyboardScreen() = FlorisScreen {
             prefs.keyboard.capitalizationBehavior,
             title = stringRes(R.string.pref__keyboard__capitalization_behavior__label),
             entries = enumDisplayEntriesOf(CapitalizationBehavior::class),
-        )
-        ListPreference(
-            prefs.keyboard.telexToneStyle,
-            title = stringRes(R.string.pref__keyboard__telex_tone_style__label),
-            entries = enumDisplayEntriesOf(ToneStyle::class),
         )
         DialogSliderPreference(
             primaryPref = prefs.keyboard.fontSizeMultiplierPortrait,

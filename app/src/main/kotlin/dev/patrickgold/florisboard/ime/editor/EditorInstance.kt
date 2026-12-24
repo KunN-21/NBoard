@@ -232,6 +232,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
             previous = NBoardText.wordBefore(activeContent.textBeforeSelection),
             strong = prefs.correction.strongCorrection.get(),
             touches = KeyTouches.recent,
+            toneStyle = prefs.keyboard.telexToneStyle.get(),
         ) ?: return null
         correction = Correction(word, fixed + SPACE, activeContent.selection.start - word.length + fixed.length + 1)
         return word.length to (fixed + SPACE)

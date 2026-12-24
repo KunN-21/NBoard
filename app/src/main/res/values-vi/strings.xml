@@ -40,7 +40,7 @@
     <string name="nboard__suggestions">Gợi ý</string>
     <string name="nboard__emoji_search">Tìm emoji</string>
     <string name="nboard__emoji_search_empty">Không tìm thấy emoji</string>
-    <string name="pref__keyboard__telex_tone_style__label">Vị trí đặt dấu Telex</string>
+    <string name="pref__keyboard__telex_tone_style__label">Kiểu đặt dấu Telex</string>
     <string name="enum__tone_style__old">Kiểu cũ (hòa, thúy, khỏe)</string>
     <string name="enum__tone_style__new">Kiểu mới (hoà, thuý, khoẻ)</string>
     <string name="sticker__cancel">Hủy</string>

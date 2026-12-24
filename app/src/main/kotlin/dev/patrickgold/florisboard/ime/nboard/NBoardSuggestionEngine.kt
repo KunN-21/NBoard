@@ -17,6 +17,7 @@
 package dev.patrickgold.florisboard.ime.nboard
 
 import android.content.Context
+import dev.patrickgold.florisboard.ime.telex.ToneStyle
 import java.text.Normalizer
 import java.util.Locale
 import kotlin.math.abs
@@ -59,11 +60,17 @@ class NBoardSuggestionEngine internal constructor(
         }
     }
     /** The dictionary only has "hóa", which may also be typed as "hoá". */
-    private fun entry(word: String) = dictionary[word] ?: dictionary[
-        Normalizer.normalize(
-            Normalizer.normalize(word, Normalizer.Form.NFD).replace(TONE_ON_LAST_VOWEL, "$1$3$2"), Normalizer.Form.NFC,
-        )
-    ]
+    private fun entry(word: String) = dictionary[word] ?: dictionary[withTone(word, ToneStyle.OLD)]
+
+    /** Spells "hóa" and "hoá" the way the user chose for Telex. */
+    private fun withTone(word: String, style: ToneStyle): String {
+        val decomposed = Normalizer.normalize(word, Normalizer.Form.NFD)
+        val moved = when (style) {
+            ToneStyle.OLD -> decomposed.replace(TONE_ON_LAST_VOWEL, "$1$3$2")
+            ToneStyle.NEW -> decomposed.replace(TONE_ON_FIRST_VOWEL, "$1$3$2")
+        }
+        return Normalizer.normalize(moved, Normalizer.Form.NFC)
+    }
     private fun frequency(word: String) = entry(word)?.first()?.toInt() ?: 0
     private fun dictionaryFollowers(word: String) = entry(word.lowercase()).orEmpty().drop(1)
     private val prefixes by lazy { dictionary.keys.groupBy { NBoardText.normalize(it).take(2) } }
@@ -250,11 +257,12 @@ class NBoardSuggestionEngine internal constructor(
         previous: String = "",
         strong: Boolean = false,
         touches: List<KeyTouch> = emptyList(),
+        toneStyle: ToneStyle = ToneStyle.OLD,
     ): String? {
         if (!candidates.isInitialized()) return null
         return synchronized(this) {
-            val match = corrections(word, previous, touches).firstOrNull()?.takeIf { it.second > LEAD }?.first
-                ?: if (strong) spellingFix(word, previous) else null
+            val match = (corrections(word, previous, touches).firstOrNull()?.takeIf { it.second > LEAD }?.first
+                ?: if (strong) spellingFix(word, previous) else null)?.let { withTone(it, toneStyle) }
             if (match == null || match in dismissed) return null
             if (word.first().isUpperCase()) match.replaceFirstChar { it.uppercase() } else match
         }
@@ -324,6 +332,7 @@ class NBoardSuggestionEngine internal constructor(
         vietnamese: Boolean = true,
         qwerty: Boolean = true,
         personalWords: List<String> = emptyList(),
+        toneStyle: ToneStyle = ToneStyle.OLD,
     ): List<NBoardSuggestion> {
         if (vietnamese) {
             prefixes
@@ -334,7 +343,7 @@ class NBoardSuggestionEngine internal constructor(
                 candidates.value
             }
         }
-        return rankedSuggestions(textBeforeCursor, wordLimit, emojiLimit, vietnamese, qwerty, personalWords)
+        return rankedSuggestions(textBeforeCursor, wordLimit, emojiLimit, vietnamese, qwerty, personalWords, toneStyle)
     }
 
     @Synchronized
@@ -345,6 +354,7 @@ class NBoardSuggestionEngine internal constructor(
         vietnamese: Boolean,
         qwerty: Boolean,
         personalWords: List<String>,
+        toneStyle: ToneStyle,
     ): List<NBoardSuggestion> {
         val current = NBoardText.trailingWord(textBeforeCursor)
         val previous = NBoardText.wordBefore(textBeforeCursor)
@@ -393,7 +403,9 @@ class NBoardSuggestionEngine internal constructor(
         } else {
             completions.take(COMPLETIONS_FIRST) + followers + completions.drop(COMPLETIONS_FIRST)
         }
-        val words = ranked.filter { it.text.lowercase() !in dismissed }
+        // The user's own dictionary may hold names, so its spelling stays.
+        val words = ranked.map { if (it.text in personalWords) it else it.copy(text = withTone(it.text, toneStyle)) }
+            .filter { it.text != current && it.text.lowercase() !in dismissed }
             .distinctBy { it.text.lowercase() }
             .take(wordLimit)
 
@@ -443,7 +455,8 @@ class NBoardSuggestionEngine internal constructor(
         private const val COMMON_FREQUENCY = 150
         private const val HOOK = '\u0309'
         private const val TILDE = '\u0303'
-        private val TONE_ON_LAST_VOWEL = Regex("(o(?=[ae])|(?<!q)u(?=y))([aey])([\u0300\u0301\u0303\u0309\u0323])$")
+        private val TONE_ON_FIRST_VOWEL = Regex("(o(?=.[ae])|(?<!q)u(?=.y))([\u0300\u0301\u0303\u0309\u0323])([aey])$", RegexOption.IGNORE_CASE)
+        private val TONE_ON_LAST_VOWEL = Regex("(o(?=[ae])|(?<!q)u(?=y))([aey])([\u0300\u0301\u0303\u0309\u0323])$", RegexOption.IGNORE_CASE)
         private val TONE_KEYS = mapOf('\u0301' to 's', '\u0300' to 'f', HOOK to 'r', TILDE to 'x', '\u0323' to 'j')
         /** Letters repeated for emphasis, such as "alooo" or "điii". */
         private val DRAWN_OUT = Regex("(.)\\1\\1|(.)\\2$")

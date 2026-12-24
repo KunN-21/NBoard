@@ -17,6 +17,7 @@
 package dev.patrickgold.florisboard.ime.nboard
 
 import dev.patrickgold.florisboard.ime.telex.TelexEngine
+import dev.patrickgold.florisboard.ime.telex.ToneStyle
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -326,6 +327,23 @@ class NBoardSuggestionEngineTest {
         val words = engine().suggest("mắc ").filter { it.kind == NBoardSuggestionKind.WORD }.map { it.text }
         assertTrue(words.size >= 9, words.toString())
         assertTrue("kẹt" in words && "lỗi" in words, words.toString())
+    }
+
+    @Test
+    fun wordsFollowTheChosenToneStyle() {
+        fun words(text: String, style: ToneStyle) =
+            engine().suggest(text, toneStyle = style).filter { it.kind == NBoardSuggestionKind.WORD }.map { it.text }
+        assertTrue("khỏe" in words("khoe", ToneStyle.OLD))
+        val new = words("khoe", ToneStyle.NEW)
+        assertTrue("khoẻ" in new && "khỏe" !in new, new.toString())
+        // The word itself is no suggestion, only because the dictionary spells it the other way.
+        assertTrue("khoẻ" !in words("khoẻ", ToneStyle.NEW))
+        assertTrue("Khoẻ" in words("Khoe", ToneStyle.NEW))
+        // Names in the user's own dictionary keep their spelling.
+        assertEquals("Hoà", engine().suggest("Ho", personalWords = listOf("Hoà")).first().text)
+        val engine = engine().apply { suggest("") }
+        assertEquals("khỏe", engine.autoCorrection("khpẻ"))
+        assertEquals("khoẻ", engine.autoCorrection("khpẻ", toneStyle = ToneStyle.NEW))
     }
 
     @Test

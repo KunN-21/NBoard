@@ -34,7 +34,8 @@
 
 ## Tính năng
 
-- **Gõ Telex**: đặt dấu kiểu cũ (`hòa`) hoặc kiểu mới (`hoà`), giữ nguyên từ tiếng Anh như `web`, `wifi`.
+- **Gõ Telex**: giữ nguyên từ tiếng Anh như `web`, `wifi`.
+- **Kiểu đặt dấu**: chọn kiểu cũ (`hòa`, `thúy`, `khỏe`) hoặc kiểu mới (`hoà`, `thuý`, `khoẻ`) trong **Cài đặt → Gõ chữ → Kiểu đặt dấu Telex**. Gợi ý và tự sửa lỗi cũng theo kiểu bạn chọn. Mặc định là kiểu cũ.
 - **Gợi ý từ**: hoàn thành từ đang gõ và đoán từ kế tiếp, học theo thói quen của bạn ngay trên máy.
 - **Tự sửa lỗi gõ**: dựa trên vị trí chạm, độ phổ biến của từ và từ đứng trước.
 - **Sticker**: tạo từ ảnh trong máy, xóa nền, gửi vào app nhận ảnh từ bàn phím.

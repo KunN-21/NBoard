@@ -62,6 +62,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import dev.patrickgold.florisboard.R
+import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.editorInstance
 import dev.patrickgold.florisboard.ime.ImeUiMode
 import dev.patrickgold.florisboard.ime.core.Subtype
@@ -101,6 +102,7 @@ fun NBoardSuggestionBar(
     val context = LocalContext.current
     val keyboardManager by context.keyboardManager()
     val editorInstance by context.editorInstance()
+    val prefs by FlorisPreferenceStore
     val engine = remember { NBoardSuggestionEngine.get(context) }
     var dismissedVersion by remember { mutableIntStateOf(0) }
     var suggestions by remember { mutableStateOf(emptyList<NBoardSuggestion>()) }
@@ -125,6 +127,7 @@ fun NBoardSuggestionBar(
                 },
                 vietnamese = subtype.primaryLocale.language == "vi",
                 qwerty = subtype.layoutMap.characters == Subtype.DEFAULT.layoutMap.characters,
+                toneStyle = prefs.keyboard.telexToneStyle.get(),
             ).filter { if (it.kind == NBoardSuggestionKind.EMOJI) showEmojis else showWords }
         }
     }
