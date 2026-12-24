@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Lỗ hổng bảo mật / Security
+    url: https://github.com/KunN-21/NBoard/security/advisories/new
+    about: Báo riêng tư, đừng mở issue công khai.

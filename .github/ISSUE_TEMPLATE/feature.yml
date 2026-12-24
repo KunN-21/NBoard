@@ -1,0 +1,23 @@
+name: Đề xuất tính năng / Feature request
+description: Ý tưởng để NBoard tốt hơn
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Bạn đang gặp khó khăn gì?
+      description: Nêu tình huống thật, chưa cần nêu giải pháp
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Bạn muốn NBoard làm gì?
+    validations:
+      required: true
+  - type: checkboxes
+    id: limits
+    attributes:
+      label: Giới hạn của dự án
+      options:
+        - label: Đề xuất này không cần quyền Internet, dịch vụ chạy nền hoặc mô hình AI trong bàn phím.

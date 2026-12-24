@@ -31,7 +31,7 @@ Bàn phím Android riêng cho tiếng Việt, mã nguồn mở, thay thế Laban
 
 - Android minSdk theo FlorisBoard (kiểm tra khi fork).
 - Commit Content API: Android 7.1+ (API 25). App đích phải khai báo `EditorInfo.contentMimeTypes` (PNG/GIF/WebP); app không hỗ trợ thì fallback dán ảnh hoặc share sheet.
-- Dự án dùng quy trình trong `Claude_Code_Workflow.md`.
+- Dự án dùng quy trình trong `docs/WORKFLOW.md`.
 
 ## Phương án đã xem
 
@@ -77,7 +77,7 @@ Fork `florisboard/florisboard` vào repo `NBoard`, giữ giấy phép Apache-2.0
 - Bộ nhớ: thumbnail sticker decode theo kích thước cần, dùng `Bitmap` tái chế/glide hoặc tương đương, không nạp toàn bộ thư viện ảnh vào RAM; màn hình sticker chỉ giữ bitmap đang hiển thị.
 
 ### Quy trình repo
-Tạo theo `Claude_Code_Workflow.md`: `CLAUDE.md`, `REVIEW.md`, `.claude/skills/verify/SKILL.md`, `.claude/skills/steward/SKILL.md`, `.github/pull_request_template.md`, `CODEOWNERS`, CI GitHub Actions (build + unit test + lint).
+Tạo theo `docs/WORKFLOW.md`: `CLAUDE.md`, `REVIEW.md`, `.claude/skills/verify/SKILL.md`, `.claude/skills/steward/SKILL.md`, `.github/pull_request_template.md`, `CODEOWNERS`, CI GitHub Actions (build + unit test + lint).
 
 ## Để cho người triển khai quyết
 

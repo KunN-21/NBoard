@@ -2,4 +2,7 @@
 /.github/ @KunN-21
 /.claude/ @KunN-21
 /CODEOWNERS @KunN-21
+/scripts/ @KunN-21
+/CLAUDE.md @KunN-21
+/REVIEW.md @KunN-21
 /app/src/main/AndroidManifest.xml @KunN-21

@@ -8,7 +8,8 @@ Bàn phím Android tiếng Việt, fork từ FlorisBoard v0.5.2 commit `2e820602
 - Test đơn vị: `./gradlew testDebugUnitTest`
 - Lint: `./gradlew lintDebug`
 - Cài lên máy/emulator: `./gradlew installDebug`, rồi bật IME bằng skill `verify`.
-- Trước khi commit: chạy test + lint + skill `verify`.
+- Trước khi commit: chạy `scripts/check.sh` (test + lint + build + kiểm tra quyền Internet) + skill `verify`.
+- Quy trình từ issue đến phát hành: `docs/WORKFLOW.md`.
 
 ## Quy ước
 
