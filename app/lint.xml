@@ -1,0 +1,8 @@
+<lint>
+    <issue id="ExtraTranslation" severity="warning"/>
+    <!-- Translations inherited from FlorisBoard -->
+    <issue id="ImpliedQuantity" severity="warning"/>
+    <issue id="StringFormatInvalid" severity="warning"/>
+    <!-- local.properties is written by Android Studio -->
+    <issue id="PropertyEscape" severity="ignore"/>
+</lint>

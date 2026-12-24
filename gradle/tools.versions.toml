@@ -1,0 +1,3 @@
+[versions]
+buildTools = "35.0.0"
+ndk = "26.1.10909125"

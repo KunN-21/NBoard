@@ -1,0 +1,5 @@
+# Path nhạy cảm luôn cần người duyệt
+/.github/ @KunN-21
+/.claude/ @KunN-21
+/CODEOWNERS @KunN-21
+/app/src/main/AndroidManifest.xml @KunN-21

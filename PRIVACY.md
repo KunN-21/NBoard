@@ -1,0 +1,28 @@
+# Quyền riêng tư của NBoard
+
+*In short: NBoard has no Internet permission. What you type stays on your device.*
+
+NBoard không có quyền Internet, không có quảng cáo và không có công cụ theo dõi. App chỉ xin hai quyền: rung và gửi thông báo.
+
+## Dữ liệu lưu trên máy
+
+| Dữ liệu | Dùng để | Cách xóa |
+|---|---|---|
+| Từ và cặp từ bạn hay gõ | Xếp hạng gợi ý | Xóa dữ liệu ứng dụng trong cài đặt Android |
+| Lịch sử nhớ tạm | Dán lại | Xóa từng mục hoặc xóa hết trong bảng nhớ tạm |
+| Sticker, ghi chú, gõ tắt | Chèn nhanh | Xóa trong từng bảng |
+| Từ điển cá nhân, cài đặt | Gợi ý và cấu hình bàn phím | Trong phần cài đặt của NBoard |
+
+- NBoard không học từ ở ô mật khẩu, ô địa chỉ web hoặc email, và khi bật chế độ ẩn danh.
+- NBoard không lưu nội dung chép khi đang ở ô mật khẩu.
+- Sticker chỉ rời khỏi NBoard khi bạn chạm để gửi hoặc chia sẻ.
+
+## Sao lưu
+
+Nếu bạn bật sao lưu của Android, hệ thống có thể sao lưu cài đặt, chủ đề, bố cục và từ điển cá nhân của NBoard. Từ đã học, bảng nhớ tạm, ghi chú, gõ tắt và sticker không nằm trong bản sao lưu này.
+
+Tính năng sao lưu trong NBoard tạo một tệp do bạn chọn nơi lưu. Tệp này có thể chứa bảng nhớ tạm nếu bạn chọn mục đó.
+
+## Liên kết ra ngoài
+
+Một số nút trong phần cài đặt mở trình duyệt, ví dụ trang mã nguồn hoặc kho tiện ích của FlorisBoard. Khi đó, chính sách của trang được mở sẽ áp dụng.

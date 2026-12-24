@@ -1,0 +1,337 @@
+/*
+ * Copyright (C) 2026 The NBoard Contributors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package dev.patrickgold.florisboard.ime.nboard
+
+import dev.patrickgold.florisboard.ime.telex.TelexEngine
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class NBoardSuggestionEngineTest {
+    private class FakeStore : NBoardSuggestionEngine.NBoardSuggestionStore {
+        val values = mutableMapOf<String, Int>()
+        override fun readAll() = values.toMap()
+        override fun write(key: String, value: Int) {
+            values[key] = value
+        }
+    }
+
+    private fun engine(store: FakeStore = FakeStore()) = NBoardSuggestionEngine(store) { name ->
+        java.io.File("src/main/assets/ime/dict/$name").bufferedReader()
+    }
+
+    @Test
+    fun autoCorrectionRequiresOneClearlyLikelierWord() {
+        val engine = engine()
+        engine.suggest("khonh")
+        assertEquals("Không", engine.autoCorrection("Khonh"))
+        for (word in listOf("bgay", "khong", "không", "KHONH", "shop", "seo")) {
+            assertEquals(null, engine.autoCorrection(word), word)
+        }
+    }
+
+    @Test
+    fun correctsTelexKeysWithSeveralMistakes() {
+        val engine = engine()
+        engine.suggest("voeeic")
+        for ((typed, word) in mapOf(
+            "voeeic" to "việc", "Vieeic" to "Việc", "khoonmg" to "không", "tieeengs" to "tiếng",
+        )) {
+            // As it stands on screen when space is pressed.
+            assertEquals(word, engine.autoCorrection(TelexEngine().transform(typed)), typed)
+        }
+        for (typed in listOf("alooo", "okeee", "heeee", "xoong")) {
+            assertEquals(null, engine.autoCorrection(typed), typed)
+        }
+        engine.keep("voeeic")
+        assertEquals(null, engine.autoCorrection("voeeic"))
+    }
+
+    @Test
+    fun englishWordsAreNotTakenForMistypedTelex() {
+        val engine = engine()
+        engine.suggest("queen")
+        val english = Regex("\"([a-z]+)\":").findAll(java.io.File("src/main/assets/ime/dict/data.json").readText())
+        val changed = english.map { it.groupValues[1] }
+            .filter { engine.autoCorrection(it) != null }.toList()
+        assertEquals(emptyList(), changed)
+    }
+
+    @Test
+    fun aMistakeTypedOnceIsStillCorrectedUntilTheUserUndoesIt() {
+        val store = FakeStore()
+        val engine = engine(store)
+        engine.suggest("khonh")
+        engine.learn("khonh ")
+        engine.learn("khonh có ")
+        assertEquals("không", engine.autoCorrection("khonh"))
+        engine.keep("Khonh")
+        assertEquals(null, engine.autoCorrection("khonh"))
+        assertEquals(null, engine(store).also { it.suggest("khonh") }.autoCorrection("khonh"))
+    }
+
+    @Test
+    fun chatSpellingsAndUnmarkedWordsAreKept() {
+        val engine = engine()
+        engine.suggest("a")
+        for (word in listOf("ko", "dc", "đc", "nhma", "trc", "oke", "zalo", "nguoi", "truong", "hoá", "hóa")) {
+            assertEquals(null, engine.autoCorrection(word, previous = "tôi"), word)
+        }
+    }
+
+    @Test
+    fun aTouchBetweenTwoKeysDecidesWhichWordWasMeant() {
+        val engine = engine()
+        engine.suggest("a")
+        // The b of "bhaf" was hit at its edge towards n ("nhà"), or right in the middle (maybe "bà").
+        fun touches(dx: Float) = "bhaf".map { KeyTouch(it, if (it == 'b') dx else 0f, 0f) }
+        assertEquals("nhà", engine.autoCorrection("bhaf", touches = touches(0.48f)))
+        assertEquals(null, engine.autoCorrection("bhaf", touches = touches(0f)))
+        // Touches of another word are not used.
+        assertEquals(null, engine.autoCorrection("bhaf", touches = touches(0.48f).drop(1)))
+    }
+
+    @Test
+    fun ambiguousMistakeFollowsTheWordTheUserTypesMost() {
+        val engine = engine()
+        engine.suggest("bgay")
+        assertEquals(null, engine.autoCorrection("bgay"))
+        for (next in List(5) { listOf("mai", "kia", "xưa") }.flatten()) {
+            engine.learn("ngày ")
+            engine.learn("ngày $next ")
+        }
+        assertEquals("ngày", engine.autoCorrection("bgay"))
+        for (next in List(5) { listOf("bây", "lập", "cả") }.flatten()) {
+            engine.learn("ngay ")
+            engine.learn("ngay $next ")
+        }
+        assertEquals(null, engine.autoCorrection("bgay"))
+    }
+
+    @Test
+    fun dictionaryCompletesAndPredictsWithoutOverridingPersonalWords() {
+        val engine = engine()
+        assertTrue(engine.suggest("điện ").any { it.text == "thoại" && !it.isCompletion })
+        assertTrue(engine.suggest("Khuye").any { it.text == "Khuyến" && it.isCompletion })
+        // Both ways to place the tone are the same word.
+        for (word in listOf("hóa ", "hoá ")) assertTrue(engine.suggest(word).any { it.text == "đơn" }, word)
+        engine.learn("điện lạnh ")
+        assertEquals("lạnh", engine.suggest("điện ").first().text)
+        engine.dismiss("thoại")
+        assertFalse(engine.suggest("điện ").any { it.text == "thoại" })
+    }
+
+    @Test
+    fun suggestsNeighbourReplacement() {
+        val engine = engine()
+        assertTrue(engine.suggest("Khonh").any { it.text == "Không" && it.isCompletion })
+        engine.dismiss("không")
+        assertFalse(engine.suggest("khonh").any { it.text == "không" })
+    }
+
+    @Test
+    fun learnsNextWordFromCommittedBoundaries() {
+        val store = FakeStore()
+        val engine = engine(store)
+        engine.learn("hôm nay đi chơi ")
+        val suggestions = engine.suggest("đi ", wordLimit = 5)
+        assertEquals("chơi", suggestions.first().text)
+        assertTrue(engine(store).suggest("đi").any { it.text == "chơi" })
+    }
+
+    @Test
+    fun suggestsWordsWithSamePrefixIgnoringAccents() {
+        val engine = engine()
+        engine.learn("chào bạn ")
+        val texts = engine.suggest("cha").map { it.text }
+        assertTrue(texts.contains("chào"))
+    }
+
+    @Test
+    fun suggestsEmojiForVietnameseKeyword() {
+        val engine = engine()
+        val emoji = engine.suggest("cười").filter { it.kind == NBoardSuggestionKind.EMOJI }
+        assertTrue(emoji.any { it.text == "😂" })
+    }
+
+    @Test
+    fun suggestsFlagEmojiForTwoWordPlaceName() {
+        val emoji = engine().suggest("việt nam ").filter { it.kind == NBoardSuggestionKind.EMOJI }
+        assertTrue(emoji.any { it.text == "🇻🇳" })
+    }
+
+    @Test
+    fun suggestsFlagEmojiWhileSecondWordIsStillBeingTyped() {
+        val emoji = engine().suggest("việt na").filter { it.kind == NBoardSuggestionKind.EMOJI }
+        assertTrue(emoji.any { it.text == "🇻🇳" })
+    }
+
+    @Test
+    fun doesNotSuggestEmojiForShortUnrelatedWord() {
+        val engine = engine()
+        val emoji = engine.suggest("đi").filter { it.kind == NBoardSuggestionKind.EMOJI }
+        assertTrue(emoji.isEmpty())
+    }
+
+    @Test
+    fun seedFollowersAppearOnFirstRun() {
+        val engine = engine()
+        val texts = engine.suggest("đi").map { it.text }
+        assertTrue(texts.contains("chơi"))
+        assertTrue(texts.contains("đến"))
+    }
+
+    @Test
+    fun dismissedSuggestionIsHiddenAndPersisted() {
+        val store = FakeStore()
+        val engine = engine(store)
+        assertTrue(engine.suggest("đi").any { it.text == "chơi" })
+        engine.dismiss("chơi")
+        assertFalse(engine.suggest("đi").any { it.text == "chơi" })
+        assertFalse(engine(store).suggest("đi").any { it.text == "chơi" })
+    }
+
+    @Test
+    fun dismissedSeedsDoNotConsumeSuggestionSlots() {
+        val engine = engine()
+        for (word in listOf("chơi", "đến", "về", "đâu", "làm")) engine.dismiss(word)
+        val texts = engine.suggest("đi", wordLimit = 5).map { it.text }
+        assertTrue(texts.contains("học"), "expected later seed follower to fill the limit, got $texts")
+    }
+
+    @Test
+    fun suggestsCommonPrefixBeforeAnyLearning() {
+        val texts = engine().suggest("cha", wordLimit = 5).map { it.text }
+        assertTrue(texts.contains("chào"), "expected starter word for prefix, got $texts")
+    }
+
+    @Test
+    fun learnsEnglishWordsFromUserBoundaries() {
+        val engine = engine()
+        engine.learn("hello world ")
+        assertTrue(engine.suggest("hel").any { it.text == "hello" })
+        assertTrue(engine().suggest("hel").any { it.text == "hello" }, "starter lexicon has hello")
+    }
+
+    @Test
+    fun suggestsEnglishNextWordSeeds() {
+        val texts = engine().suggest("thank").map { it.text }
+        assertTrue(texts.contains("you"), "got $texts")
+    }
+
+    @Test
+    fun normalizationStripsVietnameseMarks() {
+        assertEquals("dien thoai", NBoardText.normalize("điện thoại"))
+        assertFalse(NBoardText.normalize("cười").contains("ư"))
+    }
+
+    @Test
+    fun marksOnlyPrefixMatchesAsCompletionsAndKeepsCapital() {
+        val completion = engine().suggest("Cha").first { it.text == "Chào" }
+        assertTrue(completion.isCompletion)
+        assertFalse(engine().suggest("đi").first { it.text == "chơi" }.isCompletion)
+    }
+
+    private fun words(engine: NBoardSuggestionEngine, text: String) =
+        engine.suggest(text).filter { it.kind == NBoardSuggestionKind.WORD }.map { it.text }
+
+    @Test
+    fun firstThreeAreTheUsersMostFrequentNextWords() {
+        val engine = engine()
+        for ((word, times) in listOf("cỡ" to 1, "cười" to 4, "mệt" to 3, "gì" to 2)) {
+            repeat(times) {
+                engine.learn("mắc ")
+                engine.learn("mắc $word ")
+            }
+        }
+        assertEquals(listOf("cười", "mệt", "gì", "cỡ"), words(engine, "mắc ").take(4))
+        assertEquals(listOf("cười", "mệt", "gì", "cỡ"), words(engine, "Mắc").take(4))
+        assertEquals("Mắc", engine.suggest("Mắc").first().follows)
+        assertEquals(null, engine.suggest("mắc ").first().follows)
+    }
+
+    @Test
+    fun wordsThatOnlyDifferInMarksAreSeparateSuggestions() {
+        val engine = engine()
+        assertTrue(words(engine, "co").containsAll(listOf("có", "cô")))
+        engine.dismiss("có")
+        assertFalse("có" in words(engine, "co"))
+        assertTrue("cô" in words(engine, "co"))
+    }
+
+    @Test
+    fun previousWordDecidesTheCompletion() {
+        val engine = engine()
+        engine.learn("bị khùng ")
+        assertEquals("khùng", words(engine, "bị kh").first())
+        assertEquals("không", words(engine, "kh").first { it != "khùng" })
+    }
+
+    @Test
+    fun marksAlreadyTypedAreRespected() {
+        assertTrue(words(engine(), "đ").all { it.startsWith("đ") })
+    }
+
+    @Test
+    fun oneEmojiTakesTheThirdPlace() {
+        val list = engine().suggest("mắc cười")
+        assertEquals(NBoardSuggestionKind.EMOJI, list[2].kind)
+        assertTrue(list.take(2).all { it.kind == NBoardSuggestionKind.WORD })
+    }
+
+    @Test
+    fun strongCorrectionFixesSpellingAndPicksByContext() {
+        val engine = engine()
+        engine.suggest("a")
+        for ((typed, expected) in listOf("giử" to "giữ", "Nhửng" to "Những", "chuyễn" to "chuyển")) {
+            assertEquals(null, engine.autoCorrection(typed), typed)
+            assertEquals(expected, engine.autoCorrection(typed, strong = true), typed)
+        }
+        for (word in listOf("sửa", "sữa", "nghỉ", "nghĩ", "shop", "seo", "GIỬ")) {
+            assertEquals(null, engine.autoCorrection(word, strong = true), word)
+        }
+        engine.learn("ăn ngay ")
+        assertEquals("ngay", engine.autoCorrection("bgay", previous = "ăn", strong = true))
+        engine.keep("giử")
+        assertEquals(null, engine.autoCorrection("giử", strong = true))
+    }
+
+    @Test
+    fun learningANewWordWhenTheListIsFullKeepsIt() {
+        val engine = engine()
+        val letters = 'a'..'z'
+        val all = letters.flatMap { a -> letters.map { b -> "q$a$b" } }.take(400)
+        repeat(2) { for (word in all) engine.learn("$word ") }
+        engine.learn("zqmoi ")
+        assertTrue("zqmoi" in words(engine, "zqm"))
+    }
+
+    @Test
+    fun aCommonWordFillsThePanelBeforeAnythingIsLearned() {
+        val words = engine().suggest("mắc ").filter { it.kind == NBoardSuggestionKind.WORD }.map { it.text }
+        assertTrue(words.size >= 9, words.toString())
+        assertTrue("kẹt" in words && "lỗi" in words, words.toString())
+    }
+
+    @Test
+    fun wordsFromThePersonalDictionaryComeFirst() {
+        val words = engine().suggest("Khu", personalWords = listOf("Khuê Văn", "Nakhu")).map { it.text }
+        assertEquals("Khuê Văn", words.first())
+        assertFalse("Nakhu" in words)
+    }
+}
