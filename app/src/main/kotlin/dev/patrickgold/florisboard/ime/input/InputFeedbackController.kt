@@ -54,11 +54,9 @@ class InputFeedbackController private constructor(private val ims: InputMethodSe
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
 
     private var systemAudioEnabled: Boolean = false
-    private var systemHapticEnabled: Boolean = false
 
     fun updateSystemPrefsState() {
         systemAudioEnabled = systemPref(Settings.System.SOUND_EFFECTS_ENABLED)
-        systemHapticEnabled = systemPref(Settings.System.HAPTIC_FEEDBACK_ENABLED)
     }
 
     fun keyPress(data: KeyData = TextKeyData.UNSPECIFIED) {
@@ -116,9 +114,10 @@ class InputFeedbackController private constructor(private val ims: InputMethodSe
         if (vibrator == null) return
         if (!prefs.inputFeedback.hapticEnabled.get()) return
         if (prefs.inputFeedback.hapticActivationMode.get() ==
-            InputFeedbackActivationMode.RESPECT_SYSTEM_SETTINGS && !systemHapticEnabled) return
+            InputFeedbackActivationMode.RESPECT_SYSTEM_SETTINGS &&
+            !systemPref(Settings.System.HAPTIC_FEEDBACK_ENABLED)) return
 
-        scope.launch {
+        scope.launch(Dispatchers.Main.immediate) {
             if (prefs.inputFeedback.hapticVibrationMode.get() == HapticVibrationMode.USE_HAPTIC_FEEDBACK_INTERFACE) {
                 val view = ims.window?.window?.decorView ?: return@launch
                 val hfc = if (factor < 1.0 && AndroidVersion.ATLEAST_API27_O_MR1) {
