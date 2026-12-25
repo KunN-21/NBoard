@@ -28,15 +28,18 @@
 
 ## Nhẹ đến mức nào?
 
-| | NBoard 0.6.9 | Gboard 17.2.2 |
-|---|---:|---:|
-| Dung lượng APK | **6,3 MB** | 92,1 MB |
-| RAM khi bàn phím đang mở (PSS) | **59 MB** | 161 MB |
+| | NBoard 0.6.18 | Gboard 17.2.2 | NBoard nhẹ hơn |
+|---|---:|---:|---:|
+| Dung lượng APK | **6,4 MB** | 92,1 MB | **93%** |
+| RAM khi bàn phím đang mở (PSS) | **61 MB** | 161 MB | **62%** |
+
+RAM không tăng dần khi gõ liên tục: qua khoảng 600 lần chạm phím và 30 lần đóng mở, NBoard giữ ở mức 59–65 MB.
 
 <details>
 <summary>Cách đo và giới hạn của phép đo</summary>
 
 - Đo tháng 12/2026 trên emulator Android x86_64 (API 37): cùng một trang, cùng 21 lần chạm phím, chờ 12 giây rồi đọc `TOTAL PSS` bằng `dumpsys meminfo`. Số trong bảng là trung vị của 5 lần.
+- Độ ổn định: gõ và đóng mở bàn phím 6 đợt liên tiếp trong cùng một tiến trình, đọc PSS sau mỗi đợt.
 - Gboard là bản cài sẵn trên emulator, dùng ngôn ngữ mặc định. Dung lượng tải từ Google Play có thể khác.
 - Gboard có nhiều tính năng mà NBoard không có, ví dụ gõ trượt và nhiều ngôn ngữ hơn. Con số trên máy của bạn có thể khác.
 
