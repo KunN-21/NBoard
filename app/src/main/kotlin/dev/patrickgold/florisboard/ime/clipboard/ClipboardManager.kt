@@ -321,7 +321,7 @@ class ClipboardManager(
      */
     fun clearHistory() {
         ioScope.launch {
-            for (item in currentHistory.all) {
+            for (item in currentHistory.unpinned) {
                 item.close(appContext)
             }
             clipHistoryDao?.deleteAllUnpinned()
@@ -353,7 +353,10 @@ class ClipboardManager(
         val previous = db.withTransaction {
             val current = dao.getAll().filter { it.type == type }
             if (replace) dao.deleteAllFromType(type)
-            val known = if (replace) emptyList() else current.map { it.copy(id = 0) }
+            // The database gives text items a "null" URI instead of none.
+            val known = if (replace) emptyList() else current.map {
+                it.copy(id = 0, uri = it.uri.takeIf { type != ItemType.TEXT })
+            }
             for (item in incoming) {
                 val copy = item.copy(id = 0)
                 if (copy !in known) dao.insert(copy)

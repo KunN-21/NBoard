@@ -194,14 +194,14 @@ fun RestoreScreen() = FlorisScreen {
             if (restoreFilesSelector.clipboardTextItems) {
                 val clipboardItems = clipboardFilesDir.subFile(Backup.CLIPBOARD_TEXT_ITEMS_JSON_NAME)
                 if (clipboardItems.exists()) {
-                    val clipboardItemsList = clipboardItems.readJson<List<ClipboardItem>>()
+                    val clipboardItemsList = clipboardItems.readJson<List<ClipboardItem>>().map { it.withOwnUri() }
                     clipboardManager.restoreHistory(clipboardItemsList, shouldReset, ItemType.TEXT)
                 }
             }
             if (restoreFilesSelector.clipboardImageItems) {
                 val clipboardItems = clipboardFilesDir.subFile(Backup.CLIPBOARD_IMAGES_JSON_NAME)
                 if (clipboardItems.exists()) {
-                    val clipboardItemsList = clipboardItems.readJson<List<ClipboardItem>>()
+                    val clipboardItemsList = clipboardItems.readJson<List<ClipboardItem>>().map { it.withOwnUri() }
                     for (item in clipboardItemsList.filter { it.type == ItemType.IMAGE }) {
                         ClipboardFileStorage.insertFileFromBackupIfNotExisting(
                             context,
@@ -220,7 +220,7 @@ fun RestoreScreen() = FlorisScreen {
             if (restoreFilesSelector.clipboardVideoItems) {
                 val clipboardItems = clipboardFilesDir.subFile(Backup.CLIPBOARD_VIDEO_JSON_NAME)
                 if (clipboardItems.exists()) {
-                    val clipboardItemsList = clipboardItems.readJson<List<ClipboardItem>>()
+                    val clipboardItemsList = clipboardItems.readJson<List<ClipboardItem>>().map { it.withOwnUri() }
                     for (item in clipboardItemsList.filter { it.type == ItemType.VIDEO }) {
                         ClipboardFileStorage.insertFileFromBackupIfNotExisting(
                             context,

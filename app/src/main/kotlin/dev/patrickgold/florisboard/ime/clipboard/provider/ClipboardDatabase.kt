@@ -19,6 +19,7 @@ package dev.patrickgold.florisboard.ime.clipboard.provider
 import android.content.ClipData
 import android.content.ClipDescription.EXTRA_IS_REMOTE_DEVICE
 import android.content.ClipDescription.EXTRA_IS_SENSITIVE
+import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
@@ -223,13 +224,27 @@ data class ClipboardItem @OptIn(ExperimentalSerializationApi::class) constructor
     }
 
     /**
-     * Instructs the content provider to delete this URI. If not an image, is a noop
+     * Instructs the content provider to delete this URI. If not an image or a video, is a noop
      */
     fun close(context: Context) {
-        if (type == ItemType.IMAGE) {
+        if (type == ItemType.IMAGE || type == ItemType.VIDEO) {
             tryOrNull { context.contentResolver.delete(this.uri!!, null, null) }
         }
     }
+
+    /**
+     * For items from a backup file: keeps only the file id of the URI, so that an item can never point to anything
+     * but NBoard's own clipboard files.
+     */
+    fun withOwnUri(): ClipboardItem = copy(
+        uri = when (type) {
+            ItemType.TEXT -> null
+            ItemType.IMAGE -> ContentUris.withAppendedId(ClipboardMediaProvider.IMAGE_CLIPS_URI, fileId())
+            ItemType.VIDEO -> ContentUris.withAppendedId(ClipboardMediaProvider.VIDEO_CLIPS_URI, fileId())
+        },
+    )
+
+    private fun fileId(): Long = requireNotNull(uri?.lastPathSegment?.toLongOrNull()) { "Invalid clipboard URI" }
 
     fun stringRepresentation(): String {
         return when {
