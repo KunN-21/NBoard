@@ -17,85 +17,119 @@
 package dev.patrickgold.florisboard.ime.nboard
 
 /**
- * Small Vietnamese keyword set for emoji suggestions and the emoji search. The bundled emoji data
- * only carries English names, which are useless when the user types Vietnamese.
+ * Vietnamese keywords for emoji suggestions and the emoji search: a small set of everyday words, and the
+ * names and keywords of Unicode CLDR in emoji_vi.txt.
  */
 object NBoardEmojiKeywords {
     private val keywords: Map<String, List<String>> = mapOf(
-        "cuoi" to listOf("😂", "😄", "🤣", "😁", "😆"),
+        "cười" to listOf("😂", "😄", "🤣", "😁", "😆"),
         "vui" to listOf("😄", "😊", "🥳", "😁"),
-        "buon" to listOf("😢", "😔", "🥺", "😞"),
-        "khoc" to listOf("😭", "😢", "🥲"),
-        "gian" to listOf("😡", "😠", "🤬"),
-        "tuc" to listOf("😤", "😡", "🤬"),
-        "yeu" to listOf("❤️", "😍", "🥰", "😘"),
+        "buồn" to listOf("😢", "😔", "🥺", "😞"),
+        "khóc" to listOf("😭", "😢", "🥲"),
+        "giận" to listOf("😡", "😠", "🤬"),
+        "tức" to listOf("😤", "😡", "🤬"),
+        "yêu" to listOf("❤️", "😍", "🥰", "😘"),
         "tim" to listOf("❤️", "🧡", "💛", "💚", "💙", "💜"),
-        "thich" to listOf("👍", "❤️", "😍"),
-        "chao" to listOf("👋", "😊", "🙋"),
-        "vay" to listOf("👋", "🙋", "🤚"),
-        "cam on" to listOf("🙏", "🙌", "❤️"),
+        "thích" to listOf("👍", "❤️", "😍"),
+        "chào" to listOf("👋", "😊", "🙋"),
+        "vẫy" to listOf("👋", "🙋", "🤚"),
+        "cảm ơn" to listOf("🙏", "🙌", "❤️"),
         "ok" to listOf("👌", "👍", "✅"),
-        "dong y" to listOf("👍", "✅", "👌"),
-        "khong" to listOf("❌", "🙅", "🚫"),
-        "met" to listOf("😩", "😫", "🥱"),
-        "ngu" to listOf("😴", "🥱", "💤"),
-        "an" to listOf("🍚", "🍜", "😋", "🍽️"),
-        "uong" to listOf("🥤", "🍺", "☕"),
-        "ca phe" to listOf("☕", "🥤"),
+        "đồng ý" to listOf("👍", "✅", "👌"),
+        "không" to listOf("❌", "🙅", "🚫"),
+        "mệt" to listOf("😩", "😫", "🥱"),
+        "ngủ" to listOf("😴", "🥱", "💤"),
+        "ăn" to listOf("🍚", "🍜", "😋", "🍽️"),
+        "uống" to listOf("🥤", "🍺", "☕"),
+        "cà phê" to listOf("☕", "🥤"),
         "bia" to listOf("🍺", "🍻"),
-        "tien" to listOf("💰", "💵", "🤑"),
-        "qua" to listOf("🎁", "🎉"),
-        "sinh nhat" to listOf("🎂", "🎉", "🎁"),
-        "chuc mung" to listOf("🎉", "🥳", "🎊"),
-        "lua" to listOf("🔥", "❤️‍🔥"),
+        "tiền" to listOf("💰", "💵", "🤑"),
+        "quà" to listOf("🎁", "🎉"),
+        "sinh nhật" to listOf("🎂", "🎉", "🎁"),
+        "chúc mừng" to listOf("🎉", "🥳", "🎊"),
+        "lửa" to listOf("🔥", "❤️‍🔥"),
         "sao" to listOf("⭐", "🌟", "✨"),
-        "nang" to listOf("☀️", "🌞", "😎"),
-        "mua" to listOf("🌧️", "☔", "🌧"),
-        "meo" to listOf("🐱", "🐈", "😺"),
-        "cho" to listOf("🐶", "🐕", "🐶"),
+        "nắng" to listOf("☀️", "🌞", "😎"),
+        "mưa" to listOf("🌧️", "☔", "🌧"),
+        "mèo" to listOf("🐱", "🐈", "😺"),
+        "chó" to listOf("🐶", "🐕", "🐶"),
         "hoa" to listOf("🌸", "🌹", "💐"),
         "xe" to listOf("🚗", "🏍️", "🚲"),
-        "nha" to listOf("🏠", "🏡"),
-        "dien thoai" to listOf("📱", "☎️"),
-        "dep" to listOf("😍", "✨", "👍"),
-        "de thuong" to listOf("🥰", "😊", "❤️"),
+        "nhà" to listOf("🏠", "🏡"),
+        "điện thoại" to listOf("📱", "☎️"),
+        "đẹp" to listOf("😍", "✨", "👍"),
+        "dễ thương" to listOf("🥰", "😊", "❤️"),
         // Two-word phrases resolved from the last two words typed, e.g. "việt nam" -> 🇻🇳.
-        "viet nam" to listOf("🇻🇳"),
-        "nhat ban" to listOf("🇯🇵"),
-        "han quoc" to listOf("🇰🇷"),
-        "trung quoc" to listOf("🇨🇳"),
-        "thai lan" to listOf("🇹🇭"),
-        "anh quoc" to listOf("🇬🇧"),
-        "an do" to listOf("🇮🇳"),
+        "việt nam" to listOf("🇻🇳"),
+        "nhật bản" to listOf("🇯🇵"),
+        "hàn quốc" to listOf("🇰🇷"),
+        "trung quốc" to listOf("🇨🇳"),
+        "thái lan" to listOf("🇹🇭"),
+        "anh quốc" to listOf("🇬🇧"),
+        "ấn độ" to listOf("🇮🇳"),
         "singapore" to listOf("🇸🇬"),
         "malaysia" to listOf("🇲🇾"),
         "indonesia" to listOf("🇮🇩"),
-        "lao" to listOf("🇱🇦"),
+        "lào" to listOf("🇱🇦"),
         "campuchia" to listOf("🇰🇭"),
-        "my" to listOf("🇺🇸"),
-        "phap" to listOf("🇫🇷"),
-        "duc" to listOf("🇩🇪"),
+        "mỹ" to listOf("🇺🇸"),
+        "pháp" to listOf("🇫🇷"),
+        "đức" to listOf("🇩🇪"),
         "nga" to listOf("🇷🇺"),
-        "uc" to listOf("🇦🇺"),
+        "úc" to listOf("🇦🇺"),
         "canada" to listOf("🇨🇦"),
     )
 
+    /** Everyday emojis for [query], which may be typed without marks: "cuoi" and "cười" find 😂, "cưới" does not. */
     fun emojisFor(query: String, limit: Int = 3): List<String> {
+        val typed = query.lowercase()
         val normalized = NBoardText.normalize(query)
         if (normalized.length < 2) return emptyList()
         return keywords.entries
             .filter { (key, _) ->
+                val plainKey = NBoardText.normalize(key)
                 when {
-                    key == normalized -> true
+                    typed != normalized && !key.startsWith(typed) -> false
+                    plainKey == normalized -> true
                     normalized.length < 3 -> false
                     // A phrase key only matches once the query is itself a phrase, so typing "trung"
                     // does not pop the China flag while writing "trung bình".
-                    ' ' in key -> ' ' in normalized && key.startsWith(normalized)
-                    else -> key.startsWith(normalized)
+                    ' ' in key -> ' ' in normalized && plainKey.startsWith(normalized)
+                    else -> plainKey.startsWith(normalized)
                 }
             }
             .flatMap { it.value }
             .distinct()
             .take(limit)
     }
+
+    /** Emoji by its exact name of one or two words, for suggestions. */
+    fun readNames(lines: Sequence<String>): Map<String, String> = lines
+        .filter { it.startsWith(NAME_MARK) }
+        .associate { it.substring(1).substringBefore('\t') to it.substringAfter('\t').substringBefore(' ') }
+
+    /** All keywords with their emojis, for the search. */
+    fun readAll(lines: Sequence<String>): List<Pair<String, List<String>>> = lines
+        .map { it.removePrefix(NAME_MARK).substringBefore('\t') to it.substringAfter('\t').split(' ') }
+        .toList()
+
+    /** Emojis in [all] with a word that starts with [query], best match first. */
+    fun search(query: String, all: List<Pair<String, List<String>>>): List<String> {
+        val typed = query.trim().lowercase()
+        if (typed.isEmpty()) return emptyList()
+        val normalized = NBoardText.normalize(typed)
+        fun matches(keyword: String, start: String) = keyword.startsWith(start) || " $start" in keyword
+        val withMarks = if (typed == normalized) emptyList() else all.filter { matches(it.first, typed) }
+        val found = withMarks.ifEmpty { all.filter { matches(NBoardText.normalize(it.first), normalized) } }
+            .sortedWith(compareBy(
+                { NBoardText.normalize(it.first) != normalized },
+                { !NBoardText.normalize(it.first).startsWith(normalized) },
+                { !it.first.startsWith(typed) },
+                { it.first.length },
+            ))
+        return (emojisFor(typed, Int.MAX_VALUE) + found.flatMap { it.second }).distinct()
+    }
+
+    const val ASSET = "emoji_vi.txt"
+    private const val NAME_MARK = "="
 }

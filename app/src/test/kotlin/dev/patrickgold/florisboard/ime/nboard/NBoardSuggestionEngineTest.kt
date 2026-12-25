@@ -183,6 +183,24 @@ class NBoardSuggestionEngineTest {
     }
 
     @Test
+    fun suggestsEmojiByItsVietnameseName() {
+        fun emoji(text: String) = engine().suggest(text).filter { it.kind == NBoardSuggestionKind.EMOJI }.map { it.text }
+        for (text in listOf("hóa rắn", "Rắn", "hóa rắn ")) assertEquals("🐍", emoji(text).first(), text)
+        assertEquals("🌈", emoji("cầu vồng").first())
+        for (text in listOf("hóa", "hoá", "bằng", "cưới")) assertEquals(emptyList(), emoji(text), text)
+    }
+
+    @Test
+    fun emojiSearchPrefersMarksButDoesNotNeedThem() {
+        val all = java.io.File("src/main/assets/ime/dict/${NBoardEmojiKeywords.ASSET}").useLines { NBoardEmojiKeywords.readAll(it) }
+        for ((query, emoji) in mapOf("rắn" to "🐍", "ran" to "🐍", "cười" to "😂", "chó" to "🐶", "áo thun" to "👕")) {
+            assertTrue(emoji in NBoardEmojiKeywords.search(query, all).take(8), query)
+        }
+        assertFalse("🐶" in NBoardEmojiKeywords.search("chợ", all))
+        assertEquals(emptyList(), NBoardEmojiKeywords.search(" ", all))
+    }
+
+    @Test
     fun doesNotSuggestEmojiForShortUnrelatedWord() {
         val engine = engine()
         val emoji = engine.suggest("đi").filter { it.kind == NBoardSuggestionKind.EMOJI }

@@ -105,6 +105,7 @@ fun MediaInputLayout(
         emojiLayoutDataMap = EmojiData.get(context, "ime/media/emoji/root.txt")
     }
     var showStickers by remember { mutableStateOf(StickerPickerActivity.hasJustSaved()) }
+    var searchActive by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     fun sendSticker(picked: StickerEntity) = scope.launch {
         val repository = context.stickerRepository().value
@@ -154,9 +155,12 @@ fun MediaInputLayout(
                 EmojiPaletteView(
                     modifier = Modifier.weight(1f),
                     fullEmojiMappings = emojiLayoutDataMap,
+                    searchActive = searchActive,
+                    onSearchActiveChange = { searchActive = it },
                 )
             }
-            SnyggRow(
+            // The search has its own keyboard, with its own delete key.
+            if (!searchActive) SnyggRow(
                 elementName = FlorisImeUi.MediaBottomRow.elementName,
                 modifier = Modifier
                     .fillMaxWidth()

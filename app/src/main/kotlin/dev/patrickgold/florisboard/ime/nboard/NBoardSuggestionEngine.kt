@@ -59,6 +59,8 @@ class NBoardSuggestionEngine internal constructor(
             lines.map { it.split(' ') }.associate { it.first() to it.drop(1) }
         }
     }
+    private val emojiNames by lazy { openAsset(NBoardEmojiKeywords.ASSET).useLines(NBoardEmojiKeywords::readNames) }
+
     /** The dictionary only has "hóa", which may also be typed as "hoá". */
     private fun entry(word: String) = dictionary[word] ?: dictionary[withTone(word, ToneStyle.OLD)]
 
@@ -379,6 +381,7 @@ class NBoardSuggestionEngine internal constructor(
     ): List<NBoardSuggestion> {
         if (vietnamese) {
             prefixes
+            emojiNames
             if (qwerty) {
                 unmarkedWords
                 english
@@ -452,8 +455,12 @@ class NBoardSuggestionEngine internal constructor(
             .distinctBy { it.text.lowercase() }
             .take(wordLimit)
 
-        val emojis = (NBoardEmojiKeywords.emojisFor(NBoardText.lastWords(textBeforeCursor, 2), emojiLimit) +
-            NBoardEmojiKeywords.emojisFor(current, emojiLimit))
+        // The last two words as a phrase, then the last word, also after the space that ended it.
+        val emojis = listOf(NBoardText.lastWords(textBeforeCursor, 2), current.ifEmpty { previous }.lowercase())
+            .flatMap { words ->
+                val name = if (vietnamese) emojiNames[withTone(words, ToneStyle.OLD)] else null
+                NBoardEmojiKeywords.emojisFor(words, emojiLimit) + listOfNotNull(name)
+            }
             .distinct()
             .take(emojiLimit)
             .map { NBoardSuggestion(it, NBoardSuggestionKind.EMOJI) }
@@ -718,10 +725,10 @@ object NBoardText {
         }
     }
 
-    /** Last [count] words as one normalized space-joined phrase, used for phrase emoji lookups. */
+    /** Last [count] words as one lowercase space-joined phrase, used for phrase emoji lookups. */
     fun lastWords(text: String, count: Int): String {
         val words = extractWords(text)
-        return words.drop(maxOf(0, words.size - count)).joinToString(" ") { normalize(it) }
+        return words.drop(maxOf(0, words.size - count)).joinToString(" ") { it.lowercase() }
     }
 
     fun isWordChar(c: Char): Boolean = c.isLetter()

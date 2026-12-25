@@ -175,5 +175,6 @@ NBoard dùng giấy phép [Apache License 2.0](LICENSE).
 
 - Dựa trên FlorisBoard v0.5.2, © The FlorisBoard Contributors.
 - Từ điển tiếng Việt dựng từ Leipzig Corpora Collection (CC BY 4.0) và Tatoeba (CC BY 2.0 FR).
+- Từ khóa emoji tiếng Việt lấy từ Unicode CLDR (Unicode License v3).
 
 Chi tiết trong [NOTICE.md](NOTICE.md). NBoard không phải sản phẩm của nhóm FlorisBoard; vui lòng không báo lỗi NBoard cho họ. NBoard cũng không liên quan đến [MathieuDvv/Nboard](https://github.com/MathieuDvv/Nboard), một bàn phím Android khác có tên gần giống.

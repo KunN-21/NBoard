@@ -56,6 +56,8 @@ import org.florisboard.lib.android.showShortToastSync
 class EditorInstance(context: Context) : AbstractEditorInstance(context) {
     companion object {
         private const val SPACE = " "
+        /** Written right after a word, so they replace the space a suggestion added. */
+        private val SymbolsAfterWord = setOf(".", ",", "?", "!", ":", ";", ")", "…")
     }
 
     private val prefs by FlorisPreferenceStore
@@ -239,11 +241,18 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
     }
 
     override fun commitChar(char: String): Boolean {
+        val isAfterAutoSpace = autoSpace.isActive && activeContent.textBeforeSelection.endsWith(SPACE)
+        if (isAfterAutoSpace && char == SPACE) {
+            // Out of habit after picking a suggestion, which already added the space.
+            autoSpace.setInactive()
+            return true
+        }
         correction = null
         if (char != SPACE) restoredWord = null
         val isInsertAutoSpaceBeforeChar = shouldInsertAutoSpaceBefore(char)
         val isInsertAutoSpaceAfterChar = shouldInsertAutoSpaceAfter(char)
-        val isDeletePreviousSpace = isInsertAutoSpaceAfterChar && autoSpace.isActive
+        val isDeletePreviousSpace = isInsertAutoSpaceAfterChar && autoSpace.isActive ||
+            isAfterAutoSpace && char in SymbolsAfterWord
         if (isInsertAutoSpaceAfterChar) {
             autoSpace.setActive()
         } else {
@@ -291,6 +300,17 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         autoSpace.setInactive()
         phantomSpace.setInactive()
         return replaceBeforeCursorInternal(count, text)
+    }
+
+    /** Commits a suggested word and a space in place of the last [count] chars before the cursor. */
+    fun commitSuggestion(count: Int, word: String): Boolean {
+        val addSpace = activeState.keyVariation == KeyVariation.NORMAL &&
+            subtypeManager.activeSubtype.primaryLocale.supportsAutoSpace &&
+            !activeContent.textAfterSelection.startsWith(SPACE)
+        val text = if (addSpace) word + SPACE else word
+        val isCommitted = if (count > 0) replaceBeforeCursor(count, text) else commitText(text)
+        if (isCommitted && addSpace) autoSpace.setActive()
+        return isCommitted
     }
 
     /**

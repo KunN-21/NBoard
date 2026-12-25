@@ -25,11 +25,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,10 +43,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.GenericShape
@@ -65,6 +70,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -95,12 +101,17 @@ import dev.patrickgold.florisboard.ime.input.LocalInputFeedbackController
 import dev.patrickgold.florisboard.ime.keyboard.FlorisImeSizing
 import dev.patrickgold.florisboard.ime.nboard.NBoardEmojiKeywords
 import dev.patrickgold.florisboard.ime.nboard.NBoardPanelEmpty
+import dev.patrickgold.florisboard.ime.text.key.KeyCode
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyData
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
 import dev.patrickgold.florisboard.keyboardManager
+import dev.patrickgold.florisboard.subtypeManager
 import dev.patrickgold.jetpref.datastore.model.observeAsState
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.florisboard.lib.android.AndroidKeyguardManager
+import org.florisboard.lib.android.bufferedReader
 import org.florisboard.lib.android.showShortToast
 import org.florisboard.lib.android.systemService
 import org.florisboard.lib.compose.florisScrollbar
@@ -118,7 +129,6 @@ private val EmojiCategoryValues = EmojiCategory.entries
 private val EmojiBaseWidth = 48.dp
 private val EmojiDefaultFontSize = 28.sp
 private const val EmojiTabRowElementName = "media-emoji-tab-row"
-private const val EmojiSearchKeyElementName = "nboard-emoji-search-key"
 
 private val VariantsTriangleShapeLtr = GenericShape { size, _ ->
     moveTo(x = size.width, y = 0f)
@@ -141,12 +151,15 @@ data class EmojiMappingForView(
 @Composable
 fun EmojiPaletteView(
     fullEmojiMappings: EmojiData,
+    searchActive: Boolean,
+    onSearchActiveChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val prefs by FlorisPreferenceStore
     val context = LocalContext.current
     val editorInstance by context.editorInstance()
     val keyboardManager by context.keyboardManager()
+    val subtypeManager by context.subtypeManager()
 
     val activeEditorInfo by editorInstance.activeInfoFlow.collectAsState()
     val systemFontPaint = remember(Typeface.DEFAULT) {
@@ -183,7 +196,6 @@ fun EmojiPaletteView(
         }
     }
     var recentlyUsedVersion by remember { mutableIntStateOf(0) }
-    var searchActive by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val gridCells = if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) {
@@ -192,16 +204,18 @@ fun EmojiPaletteView(
         GridCells.Fixed(8)
     }
     val allEmojis = remember(emojiMappings) {
-        emojiMappings.values.flatten().flatMap { it.emojis }.distinctBy { it.value }
+        emojiMappings.values.flatten().flatMap { it.emojis }.associateBy { it.value }
     }
-    val searchResults = remember(searchQuery, allEmojis) {
-        if (searchQuery.isBlank()) {
-            emptyList()
-        } else {
-            NBoardEmojiKeywords.emojisFor(searchQuery, limit = 200)
-                .mapNotNull { value -> allEmojis.firstOrNull { it.value == value } }
-                .map { EmojiSet(listOf(it)) }
-        }
+    // Only in memory while searching.
+    val searchKeywords by produceState(emptyList<Pair<String, List<String>>>(), searchActive) {
+        value = if (searchActive) withContext(Dispatchers.IO) {
+            context.assets.bufferedReader("ime/dict/${NBoardEmojiKeywords.ASSET}").useLines(NBoardEmojiKeywords::readAll)
+        } else emptyList()
+    }
+    val searchResults = remember(searchQuery, searchKeywords, allEmojis) {
+        NBoardEmojiKeywords.search(searchQuery, searchKeywords)
+            .mapNotNull { allEmojis[it] }
+            .map { EmojiSet(listOf(it)) }
     }
 
     @Composable
@@ -262,7 +276,6 @@ fun EmojiPaletteView(
     @Composable
     fun EmojiCategoriesTabRow(
         activeCategory: EmojiCategory,
-        searchActive: Boolean,
         onSearch: () -> Unit,
         onCategoryChange: (EmojiCategory) -> Unit,
     ) {
@@ -281,10 +294,8 @@ fun EmojiPaletteView(
                     .padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val searchSelector = if (searchActive) SnyggSelector.FOCUS else SnyggSelector.NONE
                 SnyggBox(
                     elementName = FlorisImeUi.MediaEmojiTab.elementName,
-                    selector = searchSelector,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight(),
@@ -299,7 +310,6 @@ fun EmojiPaletteView(
                 ) {
                     SnyggIcon(
                         elementName = FlorisImeUi.MediaEmojiTab.elementName,
-                        selector = searchSelector,
                         modifier = Modifier.size(20.dp),
                         imageVector = Icons.Outlined.Search,
                     )
@@ -308,7 +318,7 @@ fun EmojiPaletteView(
                     if (category == EmojiCategory.RECENTLY_USED && !emojiHistoryEnabled) {
                         continue
                     }
-                    val selected = !searchActive && activeCategory == category
+                    val selected = activeCategory == category
                     val selector = if (selected) SnyggSelector.FOCUS else SnyggSelector.NONE
                     SnyggBox(
                         elementName = FlorisImeUi.MediaEmojiTab.elementName,
@@ -346,99 +356,100 @@ fun EmojiPaletteView(
     ) {
         val inputFeedbackController = LocalInputFeedbackController.current
         val style = rememberSnyggThemeQuery(FlorisImeUi.MediaEmojiKey.elementName)
+        val keySpacingH by prefs.keyboard.keySpacingHorizontal.observeAsState()
+        val keySpacingV by prefs.keyboard.keySpacingVertical.observeAsState()
+
+        @Composable
+        fun RowScope.Key(code: Int, weight: Float, icon: ImageVector? = null, onClick: () -> Unit) {
+            val interactionSource = remember { MutableInteractionSource() }
+            val isPressed by interactionSource.collectIsPressedAsState()
+            SnyggBox(
+                elementName = FlorisImeUi.Key.elementName,
+                attributes = mapOf(FlorisImeUi.Attr.Code to code),
+                selector = if (isPressed) SnyggSelector.PRESSED else SnyggSelector.NONE,
+                modifier = Modifier
+                    .weight(weight)
+                    .fillMaxHeight()
+                    .clickable(interactionSource, indication = null) {
+                        inputFeedbackController.keyPress(TextKeyData.UNSPECIFIED)
+                        onClick()
+                    }
+                    .padding(horizontal = keySpacingH.dp, vertical = keySpacingV.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (icon != null) SnyggIcon(imageVector = icon) else SnyggText(text = code.toChar().toString())
+            }
+        }
+
+        fun type(char: Char) {
+            val composer = editorInstance.determineComposer(subtypeManager.activeSubtype.composer)
+            val (remove, text) = composer.getActions(query, char.toString())
+            onQueryChange((query.dropLast(remove) + text).take(32))
+        }
+
         Column(modifier = Modifier.fillMaxSize()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(40.dp)
+                    .height(FlorisImeSizing.smartbarHeight)
                     .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = query.ifBlank { stringRes(R.string.nboard__emoji_search) },
+                    text = query.ifEmpty { stringRes(R.string.nboard__emoji_search) },
                     modifier = Modifier.weight(1f),
                     fontSize = 16.sp,
-                    color = style.foreground(),
+                    color = style.foreground().copy(alpha = if (query.isEmpty()) 0.6f else 1f),
                 )
                 SnyggIcon(
                     elementName = FlorisImeUi.MediaEmojiKey.elementName,
                     modifier = Modifier
                         .size(36.dp)
-                        .clickable { onClose() },
+                        .clickable {
+                            inputFeedbackController.keyPress(TextKeyData.UNSPECIFIED)
+                            onClose()
+                        },
                     imageVector = Icons.Outlined.Close,
                 )
             }
-            if (results.isNotEmpty()) {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    LazyVerticalGrid(
-                        modifier = Modifier.weight(1f),
-                        columns = gridCells,
-                    ) {
-                        items(results) { emojiSet ->
-                            EmojiKeyWrapper(emojiSet)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(FlorisImeSizing.smartbarHeight),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                if (results.isNotEmpty()) {
+                    // A new list for each query, so it starts at the best match again.
+                    key(query) {
+                        LazyRow { items(results) { EmojiKeyWrapper(it) } }
+                    }
+                } else if (query.isNotBlank()) {
+                    Text(
+                        text = stringRes(R.string.nboard__emoji_search_empty),
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                        fontSize = 14.sp,
+                        color = style.foreground(),
+                    )
+                }
+            }
+            for (row in listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")) {
+                Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                    val margin = (10 - row.length) / 2f
+                    if (margin > 0f) Spacer(Modifier.weight(margin))
+                    for (c in row) Key(c.code, 1f) { type(c) }
+                    when (row.length) {
+                        9 -> Spacer(Modifier.weight(margin))
+                        7 -> Key(KeyCode.DELETE, margin, Icons.AutoMirrored.Outlined.Backspace) {
+                            onQueryChange(query.dropLast(1))
                         }
                     }
                 }
-            } else {
-                Box(modifier = Modifier.weight(1f)) {
-                    if (query.isNotBlank()) {
-                        Text(
-                            text = stringRes(R.string.nboard__emoji_search_empty),
-                            modifier = Modifier.padding(12.dp),
-                            fontSize = 14.sp,
-                            color = style.foreground(),
-                        )
-                    }
-                }
             }
-            @Composable
-            fun Key(label: String?, icon: ImageVector?, weight: Float, onClick: () -> Unit) {
-                SnyggBox(
-                    elementName = EmojiSearchKeyElementName,
-                    modifier = Modifier
-                        .weight(weight)
-                        .fillMaxHeight()
-                        .clickable {
-                            inputFeedbackController.keyPress(TextKeyData.UNSPECIFIED)
-                            onClick()
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (icon != null) {
-                        SnyggIcon(
-                            elementName = EmojiSearchKeyElementName,
-                            modifier = Modifier.size(22.dp),
-                            imageVector = icon,
-                        )
-                    } else {
-                        SnyggText(elementName = EmojiSearchKeyElementName, text = label.orEmpty())
-                    }
-                }
-            }
-            val rows = listOf("qwertyuiop", "asdfghjkl")
-            for (row in rows) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(38.dp),
-                ) {
-                    for (c in row) {
-                        Key(c.toString(), null, 1f) { onQueryChange((query + c).take(32)) }
-                    }
-                }
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(38.dp),
-            ) {
-                for (c in "zxcvbnm") {
-                    Key(c.toString(), null, 1f) { onQueryChange((query + c).take(32)) }
-                }
-                Key("␣", null, 1.4f) { onQueryChange((query + " ").take(32)) }
-                Key(null, Icons.AutoMirrored.Outlined.Backspace, 1.2f) {
-                    onQueryChange(query.dropLast(1))
-                }
+            Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                Spacer(Modifier.weight(2f))
+                // Not through the composer, which would expand text shortcuts.
+                Key(KeyCode.SPACE, 6f) { if (query.isNotEmpty()) onQueryChange("$query ".take(32)) }
+                Spacer(Modifier.weight(2f))
             }
         }
     }
@@ -455,15 +466,13 @@ fun EmojiPaletteView(
             pagerState.animateScrollToPage(0)
         }
 
-        EmojiCategoriesTabRow(
+        if (!searchActive) EmojiCategoriesTabRow(
             activeCategory = activeCategory,
-            searchActive = searchActive,
             onSearch = {
-                searchActive = !searchActive
+                onSearchActiveChange(true)
                 searchQuery = ""
             },
             onCategoryChange = { category ->
-                searchActive = false
                 activeCategory = category
                 scope.launch { pagerState.animateScrollToPage(categoryToPageNumber(activeCategory)) }
             },
@@ -474,7 +483,7 @@ fun EmojiPaletteView(
                 results = searchResults,
                 onQueryChange = { searchQuery = it },
                 onClose = {
-                    searchActive = false
+                    onSearchActiveChange(false)
                     searchQuery = ""
                 },
             )

@@ -447,13 +447,6 @@
     "padding": "16dp 0dp",
     "shape": "var(--shape-chip)"
   },
-  "nboard-emoji-search-key": {
-    "background": "var(--surface)",
-    "foreground": "var(--on-surface)",
-    "font-size": "16sp",
-    "shape": "var(--shape)",
-    "margin": "1dp"
-  },
   "media-emoji-key-popup-extended-indicator": {
     "foreground": "inherit"
   },

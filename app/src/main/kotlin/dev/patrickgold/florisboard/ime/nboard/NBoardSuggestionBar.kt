@@ -68,6 +68,7 @@ import dev.patrickgold.florisboard.ime.ImeUiMode
 import dev.patrickgold.florisboard.ime.core.Subtype
 import dev.patrickgold.florisboard.ime.dictionary.DictionaryManager
 import dev.patrickgold.florisboard.ime.editor.InputAttributes
+import dev.patrickgold.florisboard.ime.input.LocalInputFeedbackController
 import dev.patrickgold.florisboard.ime.keyboard.FlorisImeSizing
 import dev.patrickgold.florisboard.ime.media.emoji.Emoji
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
@@ -103,6 +104,7 @@ fun NBoardSuggestionBar(
     val keyboardManager by context.keyboardManager()
     val editorInstance by context.editorInstance()
     val prefs by FlorisPreferenceStore
+    val inputFeedbackController = LocalInputFeedbackController.current
     val engine = remember { NBoardSuggestionEngine.get(context) }
     var dismissedVersion by remember { mutableIntStateOf(0) }
     var suggestions by remember { mutableStateOf(emptyList<NBoardSuggestion>()) }
@@ -133,6 +135,7 @@ fun NBoardSuggestionBar(
     }
 
     fun commit(suggestion: NBoardSuggestion) {
+        inputFeedbackController.keyPress()
         if (suggestion.kind == NBoardSuggestionKind.EMOJI) {
             keyboardManager.inputEventDispatcher.sendDownUp(Emoji(suggestion.text, "", emptyList()))
             return
@@ -142,14 +145,14 @@ fun NBoardSuggestionBar(
             val typed = NBoardText.trailingWord(before)
             // The list can lag one key press behind; never insert a completion of an older word.
             if (typed.isNotEmpty() && before == textBeforeCursor && typed == suggestion.typedWord) {
-                editorInstance.replaceBeforeCursor(typed.length, suggestion.text)
+                editorInstance.commitSuggestion(typed.length, suggestion.text)
             }
             return
         }
         // Suggestions follow the typed text, so add the separating space the user would otherwise
         // have to type (and that kept "đi" and "chơi" glued together before).
         val prefix = if (before.isNotEmpty() && !before.last().isWhitespace()) " " else ""
-        editorInstance.commitText(prefix + suggestion.text)
+        editorInstance.commitSuggestion(0, prefix + suggestion.text)
     }
 
     fun dismiss(suggestion: NBoardSuggestion) {
@@ -201,7 +204,10 @@ fun NBoardSuggestionBar(
             modifier = Modifier
                 .fillMaxHeight()
                 .width(44.dp)
-                .clickable { keyboardManager.activeState.imeUiMode = ImeUiMode.MEDIA }
+                .clickable {
+                    inputFeedbackController.keyPress()
+                    keyboardManager.activeState.imeUiMode = ImeUiMode.MEDIA
+                }
                 .padding(horizontal = 10.dp),
         )
     }
@@ -257,6 +263,7 @@ private const val BAR_COUNT = 3
 /** Opens the feature toolbar in place of what the bar shows now. */
 @Composable
 fun NBoardMenuButton(onClick: () -> Unit) {
+    val inputFeedbackController = LocalInputFeedbackController.current
     Icon(
         imageVector = Icons.Filled.Menu,
         contentDescription = stringRes(R.string.nboard__more),
@@ -264,7 +271,10 @@ fun NBoardMenuButton(onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxHeight()
             .width(44.dp)
-            .clickable(onClick = onClick)
+            .clickable {
+                inputFeedbackController.keyPress()
+                onClick()
+            }
             .padding(horizontal = 10.dp),
     )
 }
