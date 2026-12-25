@@ -471,8 +471,8 @@
     <string name="pref__suggestion__api30_inline_suggestions_enabled__summary" comment="Preference summary">Show inline suggestions provided by autofill services</string>
     <string name="pref__suggestion__incognito_mode__label" comment="Label of Incognito mode preference in Typing">Incognito mode</string>
     <string name="pref__suggestion__delete_learned__label">Delete learned words</string>
-    <string name="pref__suggestion__delete_learned__summary">Forget the words and word pairs you typed</string>
-    <string name="pref__suggestion__delete_learned__confirm">NBoard will forget all words and word pairs learned from your typing. This cannot be undone. Your personal dictionary, notes, text shortcuts and stickers are kept.</string>
+    <string name="pref__suggestion__delete_learned__summary">Forget the words, word pairs and emojis you use</string>
+    <string name="pref__suggestion__delete_learned__confirm">NBoard will forget all words, word pairs and emoji habits learned from your typing. This cannot be undone. Your personal dictionary, notes, text shortcuts and stickers are kept.</string>
     <string name="pref__suggestion__delete_learned__done">Learned words deleted</string>
     <string name="pref__correction__title" comment="Preference group title">Corrections</string>
     <string name="pref__correction__auto_capitalization__label" comment="Preference title">Auto-capitalization</string>

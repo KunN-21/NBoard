@@ -121,7 +121,7 @@ Mọi bước đều chạy trên máy. Nếu app không nhận ảnh từ bàn 
 
 - **Bảng nhớ tạm**: xem lại, ghim và xóa từng mục. Không lưu nội dung chép khi đang ở ô mật khẩu.
 - **Ghi chú**: lưu đoạn hay dùng và chèn bằng một chạm.
-- **Emoji**: tìm bằng tiếng Việt.
+- **Emoji**: tìm bằng tiếng Việt, gợi ý theo từ đang gõ và học emoji bạn hay dùng sau từng từ. Dữ liệu học chỉ nằm trên máy.
 - **Nhập giọng nói**: chạm micro để mở Google Voice Typing hoặc công cụ giọng nói khác trên máy. Công cụ đó xử lý âm thanh, không phải NBoard.
 - **Chủ đề, hàng phím số, chế độ một tay, chế độ ẩn danh**.
 
@@ -133,7 +133,7 @@ Vào **Cài đặt → Khác → Sao lưu dữ liệu**:
 - **Đặt mật khẩu** nếu muốn mã hóa tệp. Từ đã học chỉ lưu được khi có mật khẩu. NBoard không thể lấy lại mật khẩu đã quên.
 - **Khôi phục** bằng cách gộp với dữ liệu hiện tại hoặc thay thế.
 
-Muốn NBoard quên các từ bạn hay gõ, vào **Cài đặt → Gõ chữ → Xóa từ đã học**.
+Muốn NBoard quên các từ và emoji bạn hay dùng, vào **Cài đặt → Gõ chữ → Xóa từ đã học**.
 
 Chưa có: gõ VNI, gõ trượt cho tiếng Việt, gợi ý bằng AI hoặc đám mây.
 

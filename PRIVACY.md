@@ -8,12 +8,12 @@ NBoard không có quyền Internet, không có quảng cáo và không có công
 
 | Dữ liệu | Dùng để | Cách xóa |
 |---|---|---|
-| Từ và cặp từ bạn hay gõ | Xếp hạng gợi ý | **Xóa từ đã học** trong Cài đặt → Gõ chữ |
+| Từ, cặp từ bạn hay gõ và emoji bạn chọn sau các từ đó | Xếp hạng gợi ý | **Xóa từ đã học** trong Cài đặt → Gõ chữ |
 | Lịch sử nhớ tạm | Dán lại | Xóa từng mục hoặc xóa hết trong bảng nhớ tạm |
 | Sticker, ghi chú, gõ tắt | Chèn nhanh | Xóa trong từng bảng |
 | Từ điển cá nhân, cài đặt | Gợi ý và cấu hình bàn phím | Trong phần cài đặt của NBoard |
 
-- NBoard không học từ ở ô mật khẩu, ô địa chỉ web hoặc email, và khi bật chế độ ẩn danh.
+- NBoard không học từ và emoji ở ô mật khẩu, ô địa chỉ web hoặc email, và khi bật chế độ ẩn danh.
 - NBoard không lưu nội dung chép khi đang ở ô mật khẩu.
 - Sticker chỉ rời khỏi NBoard khi bạn chạm để gửi hoặc chia sẻ.
 

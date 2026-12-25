@@ -187,6 +187,7 @@ class NBoardSuggestionEngineTest {
         fun emoji(text: String) = engine().suggest(text).filter { it.kind == NBoardSuggestionKind.EMOJI }.map { it.text }
         for (text in listOf("hóa rắn", "Rắn", "hóa rắn ")) assertEquals("🐍", emoji(text).first(), text)
         assertEquals("🌈", emoji("cầu vồng").first())
+        assertEquals(emoji("hòa bình"), emoji("hoà bình"))
         for (text in listOf("hóa", "hoá", "bằng", "cưới")) assertEquals(emptyList(), emoji(text), text)
     }
 
@@ -241,6 +242,36 @@ class NBoardSuggestionEngineTest {
         assertEquals(mapOf("u:mới" to 2), store.values.toMap())
         engine.importLearned((1..500).associate { "u:w$it" to it }, replace = false)
         assertEquals((101..500).associate { "u:w$it" to it }, store.values.toMap())
+    }
+
+    @Test
+    fun learnsWhichEmojiFollowsWhichWords() {
+        val store = FakeStore()
+        val engine = engine(store)
+        fun emoji(text: String, from: NBoardSuggestionEngine = engine) =
+            from.suggest(text).filter { it.kind == NBoardSuggestionKind.EMOJI }.map { it.text }
+        engine.learnEmoji("mình trượt rồi ", "😢")
+        assertEquals("😢", emoji("Trượt rồi").first())
+        assertEquals(emptyList(), emoji("xong rồi"), "one use says little about a single word")
+        engine.learnEmoji("đi rồi!", "😢")
+        assertEquals("😢", emoji("xong rồi").first())
+        engine.learnEmoji("hóa rắn", "🪨")
+        assertEquals(listOf("🪨", "🐍"), emoji("hoá rắn"))
+        // Only the first of several emojis follows the words.
+        val before = store.values.toMap()
+        engine.learnEmoji("trượt rồi 😢", "🎉")
+        engine.learnEmoji("", "🎉")
+        assertEquals(before, store.values.toMap())
+
+        assertEquals("😢", emoji("trượt rồi", engine(store)).first(), "after a restart")
+        val restored = engine().apply { importLearned(engine.exportLearned(), replace = false) }
+        assertEquals("😢", emoji("trượt rồi", restored).first())
+        repeat(60) { engine.learn("việc$it rồi "); engine.learn("a ") }
+        assertEquals(emptyList(), emoji("xong rồi"), "mostly typed without an emoji")
+        engine.dismiss("😢")
+        assertEquals(emptyList(), emoji("trượt rồi"))
+        engine.clearLearned()
+        assertEquals(mapOf("x:😢" to 1), store.values.toMap())
     }
 
     @Test

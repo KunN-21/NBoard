@@ -282,6 +282,8 @@ class NBoardSuggestionEngine internal constructor(
     private val kept = mutableSetOf<String>()
     private val unigram = mutableMapOf<String, Int>()
     private val bigram = mutableMapOf<String, Int>()
+    /** How often the user put an emoji after a word or after two words. */
+    private val emojiUses = mutableMapOf<String, Int>()
     private val dismissed = mutableSetOf<String>()
     private var lastLearnedPair: Pair<String, String>? = null
 
@@ -290,6 +292,7 @@ class NBoardSuggestionEngine internal constructor(
             when {
                 key.startsWith(UNIGRAM_PREFIX) -> unigram[key.removePrefix(UNIGRAM_PREFIX)] = count
                 key.startsWith(BIGRAM_PREFIX) -> bigram[key.removePrefix(BIGRAM_PREFIX)] = count
+                key.startsWith(EMOJI_PREFIX) -> emojiUses[key.removePrefix(EMOJI_PREFIX)] = count
                 key.startsWith(KEPT_PREFIX) -> kept.add(key.removePrefix(KEPT_PREFIX))
                 key.startsWith(DISMISSED_PREFIX) -> dismissed.add(key.removePrefix(DISMISSED_PREFIX))
             }
@@ -309,6 +312,7 @@ class NBoardSuggestionEngine internal constructor(
     @Synchronized
     fun exportLearned(): Map<String, Int> =
         unigram.mapKeys { UNIGRAM_PREFIX + it.key } + bigram.mapKeys { BIGRAM_PREFIX + it.key } +
+            emojiUses.mapKeys { EMOJI_PREFIX + it.key } +
             kept.associate { KEPT_PREFIX + it to 1 } + dismissed.associate { DISMISSED_PREFIX + it to 1 }
 
     /** Adds [entries] of [exportLearned], keeping the higher count, or puts them in place of what is there. */
@@ -333,18 +337,20 @@ class NBoardSuggestionEngine internal constructor(
         }
         merge(unigram, UNIGRAM_PREFIX, UNIGRAM_MAX)
         merge(bigram, BIGRAM_PREFIX, BIGRAM_MAX)
+        merge(emojiUses, EMOJI_PREFIX, EMOJI_MAX)
         for (key in entries.keys) when {
             key.startsWith(KEPT_PREFIX) -> keep(key.removePrefix(KEPT_PREFIX))
             key.startsWith(DISMISSED_PREFIX) -> dismiss(key.removePrefix(DISMISSED_PREFIX))
         }
     }
 
-    /** Forgets the words the user typed. Suggestions they removed stay hidden. */
+    /** Forgets the words the user typed and the emojis they put after them. Suggestions they removed stay hidden. */
     @Synchronized
     fun clearLearned() {
         exportLearned().keys.filter { !it.startsWith(DISMISSED_PREFIX) }.forEach { store.write(it, 0) }
         unigram.clear()
         bigram.clear()
+        emojiUses.clear()
         kept.clear()
     }
 
@@ -367,6 +373,38 @@ class NBoardSuggestionEngine internal constructor(
             val bigramKey = "${NBoardText.normalize(previous)}\u0001$last"
             bump(bigram, BIGRAM_PREFIX, bigramKey, BIGRAM_MAX)
         }
+    }
+
+    /** Called when the user puts [emoji] after [textBeforeCursor]. */
+    @Synchronized
+    fun learnEmoji(textBeforeCursor: String, emoji: String) {
+        val line = textBeforeCursor.substringAfterLast('\n')
+        // In a row of emojis only the first one follows the words.
+        val afterWord = line.takeLastWhile { !it.isLetter() }
+        if (afterWord.any { !it.isWhitespace() && it !in ".,!?…" }) return
+        for (words in listOf(1, 2).map { emojiContext(line, it) }.distinct()) {
+            if (words.isNotEmpty()) bump(emojiUses, EMOJI_PREFIX, "$words\u0001$emoji", EMOJI_MAX)
+        }
+    }
+
+    /** The last [count] words, with "hoá" and "hóa" spelled alike. */
+    private fun emojiContext(text: String, count: Int) =
+        NBoardText.lastWords(text, count).split(' ').joinToString(" ") { withTone(it, ToneStyle.OLD) }
+
+    /** Emojis the user puts after the last words of [textBeforeCursor], most used first. */
+    private fun learnedEmojis(textBeforeCursor: String): List<String> {
+        val line = textBeforeCursor.substringAfterLast('\n')
+        fun usesAfter(words: String) = if (words.isEmpty()) emptyMap() else {
+            emojiUses.filterKeys { it.startsWith("$words\u0001") }.mapKeys { it.key.substringAfter('\u0001') }
+        }
+        val word = emojiContext(line, 1)
+        val phrase = emojiContext(line, 2)
+        val afterPhrase = if (phrase == word) emptyMap() else usesAfter(phrase)
+        // One use says little about a single word, and words such as "rồi" are mostly typed without an emoji.
+        val afterWord = usesAfter(word)
+            .filterValues { it >= MIN_EMOJI_USES && it * MAX_WORDS_PER_EMOJI >= typedCount(word) }
+        return (afterPhrase.keys + afterWord.keys)
+            .sortedByDescending { (afterPhrase[it] ?: 0) * PHRASE_WEIGHT + (afterWord[it] ?: 0) }
     }
 
     /** @param personalWords Words from the user's own dictionaries that contain the word being typed. */
@@ -456,17 +494,17 @@ class NBoardSuggestionEngine internal constructor(
             .take(wordLimit)
 
         // The last two words as a phrase, then the last word, also after the space that ended it.
-        val emojis = listOf(NBoardText.lastWords(textBeforeCursor, 2), current.ifEmpty { previous }.lowercase())
+        val emojis = (learnedEmojis(textBeforeCursor) + listOf(2, 1).map { emojiContext(textBeforeCursor, it) }
             .flatMap { words ->
-                val name = if (vietnamese) emojiNames[withTone(words, ToneStyle.OLD)] else null
+                val name = if (vietnamese) emojiNames[words] else null
                 NBoardEmojiKeywords.emojisFor(words, emojiLimit) + listOfNotNull(name)
-            }
+            })
             .distinct()
+            .filter { it !in dismissed }
             .take(emojiLimit)
             .map { NBoardSuggestion(it, NBoardSuggestionKind.EMOJI) }
-            .filter { it.text !in dismissed }
         // The bar shows the first three: two words and the best emoji, if there is one.
-        return (words.take(2) + emojis.take(1) + words.drop(2) + emojis.drop(1)).take(wordLimit)
+        return (words.take(2) + emojis + words.drop(2)).take(wordLimit)
     }
 
     /** Words the user typed after [word], most frequent first. */
@@ -495,6 +533,7 @@ class NBoardSuggestionEngine internal constructor(
     companion object {
         private const val UNIGRAM_PREFIX = "u:"
         private const val BIGRAM_PREFIX = "b:"
+        private const val EMOJI_PREFIX = "e:"
         private const val DISMISSED_PREFIX = "x:"
         private const val KEPT_PREFIX = "k:"
         /** [learn] counts a word twice, as last and as previous word, so this is about three uses. */
@@ -543,6 +582,11 @@ class NBoardSuggestionEngine internal constructor(
         private const val COMPLETIONS_FIRST = 9
         private const val UNIGRAM_MAX = 400
         private const val BIGRAM_MAX = 1200
+        private const val EMOJI_MAX = 600
+        private const val MIN_EMOJI_USES = 2
+        /** [learn] counts a word twice, so an emoji has to follow about one in ten uses of the word. */
+        private const val MAX_WORDS_PER_EMOJI = 20
+        private const val PHRASE_WEIGHT = 3
         /** Low enough that the sum of all counts still is an Int. */
         private const val MAX_IMPORTED_COUNT = 1_000_000
 

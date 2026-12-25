@@ -44,6 +44,9 @@ import dev.patrickgold.florisboard.ime.input.CapitalizationBehavior
 import dev.patrickgold.florisboard.ime.input.InputEventDispatcher
 import dev.patrickgold.florisboard.ime.input.InputKeyEventReceiver
 import dev.patrickgold.florisboard.ime.input.InputShiftState
+import dev.patrickgold.florisboard.ime.media.emoji.Emoji
+import dev.patrickgold.florisboard.ime.nboard.AddressVariations
+import dev.patrickgold.florisboard.ime.nboard.NBoardSuggestionEngine
 import dev.patrickgold.florisboard.ime.nlp.ClipboardSuggestionCandidate
 import dev.patrickgold.florisboard.ime.nlp.PunctuationRule
 import dev.patrickgold.florisboard.ime.nlp.SuggestionCandidate
@@ -549,6 +552,14 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         }
     }
 
+    private fun learnEmoji(emoji: Emoji) {
+        val info = editorInstance.activeInfo
+        if (!prefs.emoji.suggestionEnabled.get() || info.isPrivate || activeState.isIncognitoMode ||
+            !info.inputAttributes.acceptsWords || info.inputAttributes.variation in AddressVariations) return
+        val textBefore = editorInstance.activeContent.textBeforeSelection
+        scope.launch { NBoardSuggestionEngine.get(appContext).learnEmoji(textBefore, emoji.value) }
+    }
+
     /**
      * Handles a [KeyCode.SPACE] event. Also handles the auto-correction of two space taps if
      * enabled by the user.
@@ -782,6 +793,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
             KeyCode.VIEW_SYMBOLS -> activeState.keyboardMode = KeyboardMode.SYMBOLS
             KeyCode.VIEW_SYMBOLS2 -> activeState.keyboardMode = KeyboardMode.SYMBOLS2
             else -> {
+                if (data is Emoji) learnEmoji(data)
                 if (activeState.imeUiMode == ImeUiMode.MEDIA) {
                     nlpManager.getAutoCommitCandidate()?.let { commitCandidate(it) }
                     editorInstance.commitText(data.asString(isForDisplay = false))

@@ -88,10 +88,7 @@ fun TextInputLayout(
             val textBeforeCursor = content.textBeforeSelection
             // Never learn from or surface personal suggestions for passwords, fields that opt out of
             // personalized learning, or incognito sessions.
-            val isPrivate = editorInfo.inputAttributes.isPassword ||
-                editorInfo.inputAttributes.flagTextNoSuggestions ||
-                editorInfo.imeOptions.flagNoPersonalizedLearning ||
-                state.isIncognitoMode
+            val isPrivate = editorInfo.isPrivate || state.isIncognitoMode
             val showWords by prefs.suggestion.enabled.observeAsState()
             val showEmojis by prefs.emoji.suggestionEnabled.observeAsState()
             val hasSuggestions = !isPrivate && editorInfo.inputAttributes.acceptsWords &&

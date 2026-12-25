@@ -515,8 +515,8 @@
     <string name="pref__suggestion__api30_inline_suggestions_enabled__summary">Hiện gợi ý từ dịch vụ tự động điền</string>
     <string name="pref__suggestion__incognito_mode__label">Chế độ ẩn danh</string>
     <string name="pref__suggestion__delete_learned__label">Xóa từ đã học</string>
-    <string name="pref__suggestion__delete_learned__summary">Quên các từ và cặp từ bạn hay gõ</string>
-    <string name="pref__suggestion__delete_learned__confirm">NBoard sẽ quên mọi từ và cặp từ đã học khi bạn gõ. Không thể hoàn tác. Từ điển cá nhân, ghi chú, gõ tắt và sticker vẫn giữ nguyên.</string>
+    <string name="pref__suggestion__delete_learned__summary">Quên các từ, cặp từ và emoji bạn hay dùng</string>
+    <string name="pref__suggestion__delete_learned__confirm">NBoard sẽ quên mọi từ, cặp từ và thói quen dùng emoji đã học khi bạn gõ. Không thể hoàn tác. Từ điển cá nhân, ghi chú, gõ tắt và sticker vẫn giữ nguyên.</string>
     <string name="pref__suggestion__delete_learned__done">Đã xóa từ đã học</string>
     <string name="pref__correction__title">Sửa lỗi</string>
     <string name="pref__correction__auto_capitalization__label">Tự viết hoa</string>

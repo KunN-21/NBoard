@@ -83,7 +83,7 @@ import org.florisboard.lib.snygg.ui.rememberSnyggThemeQuery
  * Replaces the feature toolbar while the editor has text: personal next-word suggestions plus
  * Vietnamese emoji suggestions for the word being typed.
  */
-private val AddressVariations = setOf(
+internal val AddressVariations = setOf(
     InputAttributes.Variation.EMAIL_ADDRESS,
     InputAttributes.Variation.WEB_EMAIL_ADDRESS,
     InputAttributes.Variation.URI,

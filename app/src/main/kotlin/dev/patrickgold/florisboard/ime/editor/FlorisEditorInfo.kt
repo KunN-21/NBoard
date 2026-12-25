@@ -31,6 +31,11 @@ class FlorisEditorInfo private constructor(val base: EditorInfo) {
     val isRawInputEditor: Boolean
         get() = !isRichInputEditor
 
+    /** Nothing may be learned from passwords or fields that opt out of personalized learning. */
+    val isPrivate: Boolean
+        get() = inputAttributes.isPassword || inputAttributes.flagTextNoSuggestions ||
+            imeOptions.flagNoPersonalizedLearning
+
     val packageName: String?
         get() = base.packageName
 
