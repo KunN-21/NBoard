@@ -59,6 +59,7 @@
 - **Gợi ý từ**: hoàn thành từ đang gõ, đoán từ kế tiếp và học thói quen của bạn ngay trên máy.
 - **Tự sửa lỗi**: dựa trên vị trí chạm, độ phổ biến của từ và từ đứng trước.
 - **Gõ tắt**: ví dụ `ko` → `không`. Bạn tự thêm các từ của mình.
+- **Ký hiệu**: nhấn giữ phím ở trang ký hiệu để có thêm ký tự, ví dụ `$` → `₫`, `-` → `—`, `+` → `±`.
 
 ### Sticker từ ảnh của bạn
 
@@ -75,6 +76,16 @@ Mọi bước đều chạy trên máy. Nếu app không nhận ảnh từ bàn 
 - **Emoji**: tìm bằng tiếng Việt.
 - **Nhập giọng nói**: chạm micro để mở Google Voice Typing hoặc công cụ giọng nói khác trên máy. Công cụ đó xử lý âm thanh, không phải NBoard.
 - **Chủ đề, hàng phím số, chế độ một tay, chế độ ẩn danh**.
+
+### Sao lưu và khôi phục
+
+Vào **Cài đặt → Khác → Sao lưu dữ liệu**:
+
+- **Chọn mục cần lưu**: cài đặt, sticker, ghi chú, gõ tắt, từ đã học, từ điển cá nhân, chủ đề hoặc bảng nhớ tạm.
+- **Đặt mật khẩu** nếu muốn mã hóa tệp. Từ đã học chỉ lưu được khi có mật khẩu. NBoard không thể lấy lại mật khẩu đã quên.
+- **Khôi phục** bằng cách gộp với dữ liệu hiện tại hoặc thay thế.
+
+Muốn NBoard quên các từ bạn hay gõ, vào **Cài đặt → Gõ chữ → Xóa từ đã học**.
 
 Chưa có: gõ VNI, gõ trượt cho tiếng Việt, gợi ý bằng AI hoặc đám mây.
 
