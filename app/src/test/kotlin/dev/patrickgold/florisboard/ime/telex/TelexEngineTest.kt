@@ -165,5 +165,13 @@ class TelexEngineTest {
     ).forEach { assertEquals(it, old.transform(it)) }
 
     @Test
+    fun abbreviatedFinalGKeepsMarksInEitherOrder() = check(
+        "ddarg" to "đảg", "ddagr" to "đảg", "Ddarg" to "Đảg", "DDAGR" to "ĐẢG",
+        "ddawgj" to "đặg", "dduogwf" to "đườg", "ddangr" to "đảng",
+        "dagr" to "dảg", "khogw" to "khơg", "tieegs" to "tiếg", "ddahr" to "đahr",
+        "dogs" to "dogs", "args" to "args", "thanhks" to "thanhks",
+    )
+
+    @Test
     fun dakLak() = check("ddawks" to "đắk", "lawks" to "lắk")
 }

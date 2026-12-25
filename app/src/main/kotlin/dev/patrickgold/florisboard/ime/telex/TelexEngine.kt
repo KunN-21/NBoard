@@ -40,7 +40,8 @@ class TelexEngine(
         const val NUCLEUS = "(?:uy[eê]|i[eê]|y[eê]|o[aăeo]|u[aâeêoôơy]|ư[oơ]|[aăâeêioôơuưy])"
         const val OPEN_NUCLEUS = "(?:i[eê]u|y[eê]u|oa[ioy]|oeo|u[aâ]y|uêu|u[oô]i|ươi|uou|ươu|uy[au]|" +
             "a[iouy]|â[uy]|eo|[eê]u|i[au]|[oôơ]i|ui|uu|ư[aiu])"
-        const val CODA = "(?:ch|ng|nh|[cmnpt])"
+        // Cho phép viết tắt ng thành g mà không tự thêm n (đảg, tiếg).
+        const val CODA = "(?:ch|ng|nh|[cgmnpt])"
 
         // k only ends place names such as "Đắk Lắk".
         val SYLLABLE = Regex("$ONSET(?:$NUCLEUS$CODA?|$OPEN_NUCLEUS|ăk)")
@@ -70,6 +71,7 @@ class TelexEngine(
          * an undo ("theme" into "thêm", "borrow" into "borow").
          */
         val ENGLISH = setOf(
+            "args", "bags", "blogs", "bugs", "dogs", "figs", "logo", "logs", "tags",
             "ana", "bingo", "bongo", "borrow", "coco", "como", "congo", "dad", "deed", "defend", "dense", "did", "died",
             "dodo", "donor", "dwarf", "gene", "genre", "ghana", "hawk", "hawks", "honor", "karma", "lama", "mama", "manga",
             "maya", "meme", "metres", "meters", "momo", "mono", "moscow", "motor", "motors", "nana", "omo", "papa",
