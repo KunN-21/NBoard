@@ -18,6 +18,7 @@ package dev.patrickgold.florisboard.ime.clipboard
 
 import android.content.ClipData
 import android.content.Context
+import androidx.room.withTransaction
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.appContext
@@ -345,14 +346,22 @@ class ClipboardManager(
      *
      * @param items the [ClipboardItem] list with the new items
      */
-    fun restoreHistory(items: List<ClipboardItem>) {
-        ioScope.launch {
-            val currentHistory = currentHistory.all
-            for (item in items) {
-                if (!currentHistory.map { it.copy(id = 0) }.contains(item.copy(id = 0))) {
-                    insertClip(item.copy(id = 0))
-                }
+    suspend fun restoreHistory(items: List<ClipboardItem>, replace: Boolean, type: ItemType) = withContext(Dispatchers.IO) {
+        val db = checkNotNull(clipHistoryDb)
+        val dao = db.clipboardItemDao()
+        val incoming = items.filter { it.type == type }
+        val previous = db.withTransaction {
+            val current = dao.getAll().filter { it.type == type }
+            if (replace) dao.deleteAllFromType(type)
+            val known = if (replace) emptyList() else current.map { it.copy(id = 0) }
+            for (item in incoming) {
+                val copy = item.copy(id = 0)
+                if (copy !in known) dao.insert(copy)
             }
+            current
+        }
+        if (replace) {
+            previous.filter { old -> incoming.none { it.uri == old.uri } }.forEach { it.close(appContext) }
         }
     }
 

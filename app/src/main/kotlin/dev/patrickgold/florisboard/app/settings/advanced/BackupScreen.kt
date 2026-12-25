@@ -25,10 +25,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
 import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,11 +57,13 @@ import dev.patrickgold.florisboard.lib.io.ZipUtils
 import dev.patrickgold.jetpref.datastore.runtime.AndroidAppDataStorage
 import dev.patrickgold.jetpref.datastore.runtime.FileBasedStorage
 import dev.patrickgold.jetpref.material.ui.JetPrefListItem
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.florisboard.lib.android.showLongToast
-import org.florisboard.lib.android.showLongToastSync
 import org.florisboard.lib.android.writeFromFile
 import org.florisboard.lib.compose.FlorisButtonBar
 import org.florisboard.lib.compose.FlorisOutlinedBox
@@ -89,39 +90,39 @@ object Backup {
         SHARE_INTENT;
     }
 
-    class FilesSelector {
-        var jetprefDatastore by mutableStateOf(true)
-        var imeKeyboard by mutableStateOf(true)
-        var imeTheme by mutableStateOf(true)
-        var clipboardTextItems by mutableStateOf(false)
-        var clipboardImageItems by mutableStateOf(false)
-        var clipboardVideoItems by mutableStateOf(false)
+    enum class Part(val label: Int, val path: String) {
+        jetprefDatastore(R.string.backup_and_restore__back_up__files_jetpref_datastore, "${AndroidAppDataStorage.JETPREF_DIR_NAME}/${FlorisPreferenceModel.NAME}.${AndroidAppDataStorage.JETPREF_FILE_EXT}"),
+        stickers(R.string.backup_and_restore__back_up__files_stickers, "stickers.json"),
+        notes(R.string.backup_and_restore__back_up__files_notes, "notes.json"),
+        shortcuts(R.string.backup_and_restore__back_up__files_shortcuts, "shortcuts.json"),
+        imeKeyboard(R.string.backup_and_restore__back_up__files_ime_keyboard, "files/${ExtensionManager.IME_KEYBOARD_PATH}"),
+        imeTheme(R.string.backup_and_restore__back_up__files_ime_theme, "files/${ExtensionManager.IME_THEME_PATH}"),
+        clipboardTextItems(R.string.backup_and_restore__back_up__files_clipboard_history__clipboard_text_items, "clipboard/$CLIPBOARD_TEXT_ITEMS_JSON_NAME"),
+        clipboardImageItems(R.string.backup_and_restore__back_up__files_clipboard_history__clipboard_image_items, "clipboard/$CLIPBOARD_IMAGES_JSON_NAME"),
+        clipboardVideoItems(R.string.backup_and_restore__back_up__files_clipboard_history__clipboard_video_items, "clipboard/$CLIPBOARD_VIDEO_JSON_NAME"),
+    }
 
-        private var _clipboardData: MutableState<ToggleableState> = mutableStateOf(ToggleableState.Off)
-        val clipboardData: State<ToggleableState> = _clipboardData
-
-        fun updateCheckboxState() {
-            val newValue = if (
-                !clipboardVideoItems && !clipboardImageItems && !clipboardTextItems
-            ) {
-                ToggleableState.Off
-            } else if (
-                clipboardVideoItems && clipboardImageItems && clipboardTextItems
-            ) {
-                ToggleableState.On
-            } else {
-                ToggleableState.Indeterminate
+    class FilesSelector(dir: File? = null) {
+        val available = Part.entries.filter { part ->
+            if (dir == null) true else {
+                val file = dir.resolve(part.path)
+                if (part == Part.imeKeyboard || part == Part.imeTheme) file.isDirectory else file.isFile
             }
-            _clipboardData.value = newValue
         }
+        val clipboard = available.filter { it in listOf(Part.clipboardTextItems, Part.clipboardImageItems, Part.clipboardVideoItems) }
+        var selected by mutableStateOf(available.filter { dir != null || it in listOf(Part.jetprefDatastore, Part.imeKeyboard, Part.imeTheme) }.toSet())
 
-        fun provideClipboardItems(): Boolean {
-            return clipboardTextItems || clipboardImageItems || clipboardVideoItems
-        }
-
-        fun atLeastOneSelected(): Boolean {
-            return jetprefDatastore || imeKeyboard || imeTheme || clipboardTextItems || clipboardImageItems || clipboardVideoItems
-        }
+        fun provideClipboardItems() = clipboard.any { it in selected }
+        fun atLeastOneSelected() = selected.isNotEmpty()
+        val jetprefDatastore get() = Part.jetprefDatastore in selected
+        val stickers get() = Part.stickers in selected
+        val notes get() = Part.notes in selected
+        val shortcuts get() = Part.shortcuts in selected
+        val imeKeyboard get() = Part.imeKeyboard in selected
+        val imeTheme get() = Part.imeTheme in selected
+        val clipboardTextItems get() = Part.clipboardTextItems in selected
+        val clipboardImageItems get() = Part.clipboardImageItems in selected
+        val clipboardVideoItems get() = Part.clipboardVideoItems in selected
     }
 
     @Serializable
@@ -146,7 +147,8 @@ fun BackupScreen() = FlorisScreen {
 
     var backupDestination by remember { mutableStateOf(Backup.Destination.FILE_SYS) }
     val backupFilesSelector = remember { Backup.FilesSelector() }
-    var backupWorkspace: CacheManager.BackupAndRestoreWorkspace? = null
+    var backupWorkspace by remember { mutableStateOf<CacheManager.BackupAndRestoreWorkspace?>(null) }
+    var busy by remember { mutableStateOf(false) }
 
     val backUpToFileSystemLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/zip"),
@@ -158,22 +160,30 @@ fun BackupScreen() = FlorisScreen {
                 backupWorkspace = null
                 return@rememberLauncherForActivityResult
             }
-            runCatching {
-                context.contentResolver.writeFromFile(uri, backupWorkspace!!.zipFile)
-                backupWorkspace!!.close()
-            }.onSuccess {
-                context.showLongToastSync(R.string.backup_and_restore__back_up__success)
-                navController.popBackStack()
-            }.onFailure { error ->
-                flogError { error.stackTraceToString() }
-                context.showLongToastSync(R.string.backup_and_restore__back_up__failure, "error_message" to error.message)
-                backupWorkspace = null
+            scope.launch {
+                busy = true
+                try {
+                    withContext(Dispatchers.IO) {
+                        val workspace = checkNotNull(backupWorkspace)
+                        context.contentResolver.writeFromFile(uri, workspace.zipFile)
+                    }
+                    context.showLongToast(R.string.backup_and_restore__back_up__success)
+                    navController.popBackStack()
+                } catch (error: Exception) {
+                    context.showLongToast(R.string.backup_and_restore__back_up__failure, "error_message" to error.message)
+                } finally {
+                    backupWorkspace?.close()
+                    backupWorkspace = null
+                    busy = false
+                }
             }
         },
     )
 
     suspend fun prepareBackupWorkspace() {
         val workspace = cacheManager.backupAndRestore.new()
+        backupWorkspace = workspace
+        backupFilesSelector.exportPersonal(context, workspace.inputDir)
         if (backupFilesSelector.jetprefDatastore) {
             val fileBasedStorage = workspace.inputDir
                 .subDir(AndroidAppDataStorage.JETPREF_DIR_NAME)
@@ -184,12 +194,12 @@ fun BackupScreen() = FlorisScreen {
         val workspaceFilesDir = workspace.inputDir.subDir("files")
         if (backupFilesSelector.imeKeyboard) {
             context.filesDir.subDir(ExtensionManager.IME_KEYBOARD_PATH).let { dir ->
-                dir.copyRecursively(workspaceFilesDir.subDir(ExtensionManager.IME_KEYBOARD_PATH))
+                if (dir.exists()) dir.copyRecursively(workspaceFilesDir.subDir(ExtensionManager.IME_KEYBOARD_PATH))
             }
         }
         if (backupFilesSelector.imeTheme) {
             context.filesDir.subDir(ExtensionManager.IME_THEME_PATH).let { dir ->
-                dir.copyRecursively(workspaceFilesDir.subDir(ExtensionManager.IME_THEME_PATH))
+                if (dir.exists()) dir.copyRecursively(workspaceFilesDir.subDir(ExtensionManager.IME_THEME_PATH))
             }
         }
 
@@ -232,14 +242,11 @@ fun BackupScreen() = FlorisScreen {
         workspace.inputDir.subFile(Backup.METADATA_JSON_NAME).writeJson(workspace.metadata)
         workspace.zipFile = workspace.outputDir.subFile(Backup.defaultFileName(workspace.metadata))
         ZipUtils.zip(workspace.inputDir, workspace.zipFile)
-        backupWorkspace = workspace
     }
 
     suspend fun prepareAndPerformBackup() {
         runCatching {
-            if (backupWorkspace == null || backupWorkspace!!.isClosed()) {
-                prepareBackupWorkspace()
-            }
+            withContext(Dispatchers.IO) { prepareBackupWorkspace() }
             when (backupDestination) {
                 Backup.Destination.FILE_SYS -> {
                     backUpToFileSystemLauncher.launch(backupWorkspace!!.zipFile.name)
@@ -254,11 +261,13 @@ fun BackupScreen() = FlorisScreen {
                         .createChooserIntent()
                         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     context.startActivity(shareIntent)
+                    backupWorkspace = null
                 }
             }
         }.onFailure { error ->
             flogError { error.stackTraceToString() }
             context.showLongToast(R.string.backup_and_restore__back_up__failure, "error_message" to error.message)
+            backupWorkspace?.close()
             backupWorkspace = null
         }
     }
@@ -267,6 +276,7 @@ fun BackupScreen() = FlorisScreen {
         FlorisButtonBar {
             ButtonBarSpacer()
             ButtonBarTextButton(
+                enabled = !busy,
                 onClick = {
                     backupWorkspace?.close()
                     navController.popBackStack()
@@ -275,15 +285,22 @@ fun BackupScreen() = FlorisScreen {
             )
             ButtonBarButton(
                 onClick = {
-                    scope.launch { prepareAndPerformBackup() }
+                    scope.launch {
+                        busy = true
+                        try { prepareAndPerformBackup() } finally { busy = false }
+                    }
                 },
                 text = stringRes(R.string.action__back_up),
-                enabled = backupFilesSelector.atLeastOneSelected(),
+                enabled = !busy && backupFilesSelector.atLeastOneSelected(),
             )
         }
     }
 
     content {
+        if (busy) {
+            Text(stringRes(R.string.devtools__debuglog__loading))
+            return@content
+        }
         FlorisOutlinedBox(
             modifier = Modifier.defaultFlorisOutlinedBox(),
             title = stringRes(R.string.backup_and_restore__back_up__destination),
@@ -320,71 +337,28 @@ internal fun BackupFilesSelector(
         modifier = modifier.defaultFlorisOutlinedBox(),
         title = title,
     ) {
-        CheckboxListItem(
-            onClick = { filesSelector.jetprefDatastore = !filesSelector.jetprefDatastore },
-            checked = filesSelector.jetprefDatastore,
-            text = stringRes(R.string.backup_and_restore__back_up__files_jetpref_datastore),
-        )
-        CheckboxListItem(
-            onClick = { filesSelector.imeKeyboard = !filesSelector.imeKeyboard },
-            checked = filesSelector.imeKeyboard,
-            text = stringRes(R.string.backup_and_restore__back_up__files_ime_keyboard),
-        )
-        CheckboxListItem(
-            onClick = { filesSelector.imeTheme = !filesSelector.imeTheme },
-            checked = filesSelector.imeTheme,
-            text = stringRes(R.string.backup_and_restore__back_up__files_ime_theme),
-        )
-
-        TriStateCheckboxListItem(
-            onClick = {
-                if (
-                    filesSelector.clipboardData.value == ToggleableState.Off ||
-                    filesSelector.clipboardData.value == ToggleableState.Indeterminate
-                ) {
-                    filesSelector.clipboardImageItems = true
-                    filesSelector.clipboardVideoItems = true
-                    filesSelector.clipboardTextItems = true
-                } else {
-                    filesSelector.clipboardImageItems = false
-                    filesSelector.clipboardVideoItems = false
-                    filesSelector.clipboardTextItems = false
-                }
-                filesSelector.updateCheckboxState()
-            },
-            state = filesSelector.clipboardData.value,
-            text = stringRes(R.string.backup_and_restore__back_up__files_clipboard_history),
-        )
-
-
-        CheckboxListItem(
-            onClick = {
-                filesSelector.clipboardTextItems = !filesSelector.clipboardTextItems
-                filesSelector.updateCheckboxState()
-            },
-            checked = filesSelector.clipboardTextItems,
-            text = stringRes(R.string.backup_and_restore__back_up__files_clipboard_history__clipboard_text_items),
-            isSecondaryListItem = true,
-        )
-        CheckboxListItem(
-            onClick = {
-                filesSelector.clipboardImageItems = !filesSelector.clipboardImageItems
-                filesSelector.updateCheckboxState()
-            },
-            checked = filesSelector.clipboardImageItems,
-            text = stringRes(R.string.backup_and_restore__back_up__files_clipboard_history__clipboard_image_items),
-            isSecondaryListItem = true,
-        )
-        CheckboxListItem(
-            onClick = {
-                filesSelector.clipboardVideoItems = !filesSelector.clipboardVideoItems
-                filesSelector.updateCheckboxState()
-            },
-            checked = filesSelector.clipboardVideoItems,
-            text = stringRes(R.string.backup_and_restore__back_up__files_clipboard_history__clipboard_video_items),
-            isSecondaryListItem = true,
-        )
-
+        val clipboard = filesSelector.clipboard
+        val selected = filesSelector.selected
+        for (part in filesSelector.available) {
+            if (part == clipboard.firstOrNull()) {
+                val all = selected.containsAll(clipboard)
+                TriStateCheckboxListItem(
+                    onClick = { filesSelector.selected = if (all) selected - clipboard else selected + clipboard },
+                    state = when {
+                        all -> ToggleableState.On
+                        filesSelector.provideClipboardItems() -> ToggleableState.Indeterminate
+                        else -> ToggleableState.Off
+                    },
+                    text = stringRes(R.string.backup_and_restore__back_up__files_clipboard_history),
+                )
+            }
+            CheckboxListItem(
+                onClick = { filesSelector.selected = if (part in selected) selected - part else selected + part },
+                checked = part in selected,
+                text = stringRes(part.label),
+                isSecondaryListItem = part in clipboard,
+            )
+        }
     }
 }
 

@@ -20,6 +20,7 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 
 /** Long-lived note shown in the notes tab of the clipboard panel. */
+@kotlinx.serialization.Serializable
 @Entity(tableName = "notes")
 data class NoteEntity(
     @PrimaryKey(autoGenerate = true)
@@ -31,6 +32,7 @@ data class NoteEntity(
 )
 
 /** Text expansion rule: typing [shortcut] and a space/enter commits [expansion] instead. */
+@kotlinx.serialization.Serializable
 @Entity(tableName = "abbreviations")
 data class AbbreviationEntity(
     @PrimaryKey(autoGenerate = true)

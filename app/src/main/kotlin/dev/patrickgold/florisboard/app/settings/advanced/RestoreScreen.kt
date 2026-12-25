@@ -65,6 +65,7 @@ import java.util.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.florisboard.lib.android.readToFile
 import org.florisboard.lib.android.showLongToast
 import org.florisboard.lib.android.showLongToastSync
@@ -81,7 +82,6 @@ import org.florisboard.lib.kotlin.io.subFile
 
 object Restore {
     const val MIN_VERSION_CODE = 64
-    const val PACKAGE_NAME = "dev.patrickgold.florisboard"
     const val BACKUP_ARCHIVE_FILE_NAME = "backup.zip"
 }
 
@@ -94,7 +94,8 @@ fun RestoreScreen() = FlorisScreen {
     val context = LocalContext.current
     val cacheManager by context.cacheManager()
 
-    val restoreFilesSelector = remember { Backup.FilesSelector() }
+    var restoreFilesSelector by remember { mutableStateOf(Backup.FilesSelector()) }
+    var busy by remember { mutableStateOf(false) }
     var importStrategy by remember { mutableStateOf(ImportStrategy.Merge) }
     // TODO: rememberCoroutineScope() is unusable because it provides the scope in a cancelled state, which does
     //  not make sense at all. I suspect that this is a bug and once it is resolved we can use it here again.
@@ -107,39 +108,47 @@ fun RestoreScreen() = FlorisScreen {
         contract = ActivityResultContracts.GetContent(),
         onResult = { uri ->
             if (uri == null) return@rememberLauncherForActivityResult
-            runCatching {
+            restoreScope.launch {
+                busy = true
                 restoreWorkspace?.close()
                 restoreWorkspace = null
                 val workspace = cacheManager.backupAndRestore.new()
-                workspace.zipFile = workspace.inputDir.subFile(Restore.BACKUP_ARCHIVE_FILE_NAME)
-                context.contentResolver.readToFile(uri, workspace.zipFile)
-                ZipUtils.unzip(workspace.zipFile, workspace.outputDir)
-                workspace.metadata = try {
-                    workspace.outputDir.subFile(Backup.METADATA_JSON_NAME).readJson()
-                } catch (e: FileNotFoundException) {
-                    error("Invalid archive: either backup_metadata.json is missing or file is not a ZIP archive.")
-                }
-                workspace.restoreWarningId = when {
-                    workspace.metadata.versionCode != BuildConfig.VERSION_CODE -> {
-                        R.string.backup_and_restore__restore__metadata_warn_different_version
+                try {
+                    withContext(Dispatchers.IO) {
+                        workspace.zipFile = workspace.inputDir.subFile(Restore.BACKUP_ARCHIVE_FILE_NAME)
+                        context.contentResolver.readToFile(uri, workspace.zipFile)
+                        ZipUtils.unzip(workspace.zipFile, workspace.outputDir)
+                        workspace.metadata = try {
+                            workspace.outputDir.subFile(Backup.METADATA_JSON_NAME).readJson()
+                        } catch (e: FileNotFoundException) {
+                            error("Invalid archive: either backup_metadata.json is missing or file is not a ZIP archive.")
+                        }
                     }
-                    !workspace.metadata.packageName.startsWith(Restore.PACKAGE_NAME) -> {
-                        R.string.backup_and_restore__restore__metadata_warn_different_vendor
+                    workspace.restoreWarningId = when {
+                        workspace.metadata.versionCode != BuildConfig.VERSION_CODE -> {
+                            R.string.backup_and_restore__restore__metadata_warn_different_version
+                        }
+                        workspace.metadata.packageName != BuildConfig.APPLICATION_ID -> {
+                            R.string.backup_and_restore__restore__metadata_warn_different_vendor
+                        }
+                        else -> null
                     }
-                    else -> null
-                }
-                workspace.restoreErrorId = when {
-                    workspace.metadata.packageName.isBlank() || workspace.metadata.versionCode < Restore.MIN_VERSION_CODE -> {
-                        R.string.backup_and_restore__restore__metadata_error_invalid_metadata
+                    restoreFilesSelector = Backup.FilesSelector(workspace.outputDir)
+                    importStrategy = ImportStrategy.Merge
+                    workspace.restoreErrorId = when {
+                        !restoreFilesSelector.atLeastOneSelected() -> R.string.backup_and_restore__restore__metadata_error_nothing_to_restore
+                        workspace.metadata.packageName.isBlank() || workspace.metadata.versionCode < Restore.MIN_VERSION_CODE -> {
+                            R.string.backup_and_restore__restore__metadata_error_invalid_metadata
+                        }
+                        else -> null
                     }
-                    else -> null
+                    restoreWorkspace = workspace
+                } catch (error: Exception) {
+                    workspace.close()
+                    context.showLongToast(R.string.backup_and_restore__restore__failure, "error_message" to error.localizedMessage)
+                } finally {
+                    busy = false
                 }
-                restoreWorkspace = workspace
-            }.onFailure { error ->
-                context.showLongToastSync(
-                    R.string.backup_and_restore__restore__failure,
-                    "error_message" to error.localizedMessage,
-                )
             }
         },
     )
@@ -147,6 +156,7 @@ fun RestoreScreen() = FlorisScreen {
     suspend fun performRestore() {
         val workspace = restoreWorkspace!!
         val shouldReset = importStrategy == ImportStrategy.Erase
+        restoreFilesSelector.restorePersonal(context, workspace.outputDir, shouldReset)
         if (restoreFilesSelector.jetprefDatastore) {
             val file = workspace.outputDir
                 .subDir(AndroidAppDataStorage.JETPREF_DIR_NAME)
@@ -160,7 +170,7 @@ fun RestoreScreen() = FlorisScreen {
         if (restoreFilesSelector.imeKeyboard) {
             val srcDir = workspaceFilesDir.subDir(ExtensionManager.IME_KEYBOARD_PATH)
             val dstDir = context.filesDir.subDir(ExtensionManager.IME_KEYBOARD_PATH)
-            if (shouldReset) {
+            if (shouldReset && srcDir.isDirectory) {
                 dstDir.deleteContentsRecursively()
             }
             if (srcDir.exists()) {
@@ -170,7 +180,7 @@ fun RestoreScreen() = FlorisScreen {
         if (restoreFilesSelector.imeTheme) {
             val srcDir = workspaceFilesDir.subDir(ExtensionManager.IME_THEME_PATH)
             val dstDir = context.filesDir.subDir(ExtensionManager.IME_THEME_PATH)
-            if (shouldReset) {
+            if (shouldReset && srcDir.isDirectory) {
                 dstDir.deleteContentsRecursively()
             }
             if (srcDir.exists()) {
@@ -178,11 +188,6 @@ fun RestoreScreen() = FlorisScreen {
             }
         }
         val clipboardManager = context.clipboardManager().value
-        if (shouldReset) {
-            clipboardManager.clearFullHistory()
-            ClipboardFileStorage.resetClipboardFileStorage(context)
-        }
-
         if (restoreFilesSelector.provideClipboardItems()) {
             val clipboardFilesDir = workspace.outputDir.subDir("clipboard")
 
@@ -190,7 +195,7 @@ fun RestoreScreen() = FlorisScreen {
                 val clipboardItems = clipboardFilesDir.subFile(Backup.CLIPBOARD_TEXT_ITEMS_JSON_NAME)
                 if (clipboardItems.exists()) {
                     val clipboardItemsList = clipboardItems.readJson<List<ClipboardItem>>()
-                    clipboardManager.restoreHistory(items = clipboardItemsList.filter { it.type == ItemType.TEXT })
+                    clipboardManager.restoreHistory(clipboardItemsList, shouldReset, ItemType.TEXT)
                 }
             }
             if (restoreFilesSelector.clipboardImageItems) {
@@ -209,7 +214,7 @@ fun RestoreScreen() = FlorisScreen {
                             )
                         )
                     }
-                    clipboardManager.restoreHistory(items = clipboardItemsList.filter { it.type == ItemType.IMAGE })
+                    clipboardManager.restoreHistory(clipboardItemsList, shouldReset, ItemType.IMAGE)
                 }
             }
             if (restoreFilesSelector.clipboardVideoItems) {
@@ -228,7 +233,7 @@ fun RestoreScreen() = FlorisScreen {
                             )
                         )
                     }
-                    clipboardManager.restoreHistory(items = clipboardItemsList.filter { it.type == ItemType.VIDEO })
+                    clipboardManager.restoreHistory(clipboardItemsList, shouldReset, ItemType.VIDEO)
                 }
             }
         }
@@ -238,6 +243,7 @@ fun RestoreScreen() = FlorisScreen {
         FlorisButtonBar {
             ButtonBarSpacer()
             ButtonBarTextButton(
+                enabled = !busy,
                 onClick = {
                     restoreWorkspace?.close()
                     navController.navigateUp()
@@ -248,10 +254,13 @@ fun RestoreScreen() = FlorisScreen {
                 onClick = {
                     restoreScope.launch(Dispatchers.Main) {
                         try {
-                            performRestore()
+                            busy = true
+                            withContext(Dispatchers.IO) { performRestore() }
+                            restoreWorkspace?.close()
                             context.showLongToast(R.string.backup_and_restore__restore__success)
                             navController.navigateUp()
                         } catch (e: Throwable) {
+                            busy = false
                             e.printStackTrace()
                             context.showLongToast(
                                 R.string.backup_and_restore__restore__failure,
@@ -261,12 +270,16 @@ fun RestoreScreen() = FlorisScreen {
                     }
                 },
                 text = stringRes(R.string.action__restore),
-                enabled = restoreWorkspace != null && restoreWorkspace?.restoreErrorId == null,
+                enabled = !busy && restoreFilesSelector.atLeastOneSelected() && restoreWorkspace != null && restoreWorkspace?.restoreErrorId == null,
             )
         }
     }
 
     content {
+        if (busy) {
+            Text(stringRes(R.string.devtools__debuglog__loading))
+            return@content
+        }
         FlorisOutlinedBox(
             modifier = Modifier.defaultFlorisOutlinedBox(),
             title = stringRes(R.string.backup_and_restore__restore__mode),
@@ -294,7 +307,7 @@ fun RestoreScreen() = FlorisScreen {
                     context.showLongToastSync(
                         R.string.backup_and_restore__restore__failure,
                         "error_message" to error.localizedMessage,
-                    )
+                   )
                 }
             },
             modifier = Modifier

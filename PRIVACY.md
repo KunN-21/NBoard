@@ -25,7 +25,7 @@ Nút micro chuyển sang công cụ giọng nói bạn đã bật trên máy, v�
 
 Nếu bạn bật sao lưu của Android, hệ thống có thể sao lưu cài đặt, chủ đề, bố cục và từ điển cá nhân của NBoard. Từ đã học, bảng nhớ tạm, ghi chú, gõ tắt và sticker không nằm trong bản sao lưu này.
 
-Tính năng sao lưu trong NBoard tạo một tệp do bạn chọn nơi lưu. Tệp này có thể chứa bảng nhớ tạm nếu bạn chọn mục đó.
+Tính năng sao lưu trong NBoard tạo một tệp do bạn chọn nơi lưu. Tệp ZIP không mã hóa. Bạn có thể chọn cài đặt, tiện ích bàn phím, giao diện, sticker, ghi chú, gõ tắt và từng loại dữ liệu bảng nhớ tạm. Từ đã học không được xuất. Chỉ chia sẻ tệp với người bạn tin tưởng.
 
 ## Liên kết ra ngoài
 

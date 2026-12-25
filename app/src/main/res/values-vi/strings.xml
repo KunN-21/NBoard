@@ -655,7 +655,10 @@
     <string name="backup_and_restore__back_up__destination_file_sys">Bộ nhớ thiết bị</string>
     <string name="backup_and_restore__back_up__destination_share_intent">Ứng dụng khác qua menu chia sẻ</string>
     <string name="backup_and_restore__back_up__files">Chọn dữ liệu cần sao lưu</string>
-    <string name="backup_and_restore__back_up__files_jetpref_datastore">Cài đặt</string>
+    <string name="backup_and_restore__back_up__files_jetpref_datastore">Cài đặt bàn phím</string>
+    <string name="backup_and_restore__back_up__files_stickers">Sticker cá nhân</string>
+    <string name="backup_and_restore__back_up__files_notes">Ghi chú</string>
+    <string name="backup_and_restore__back_up__files_shortcuts">Gõ tắt</string>
     <string name="backup_and_restore__back_up__files_ime_keyboard">Tiện ích bàn phím</string>
     <string name="backup_and_restore__back_up__files_ime_spelling">Tiện ích chính tả / từ điển</string>
     <string name="backup_and_restore__back_up__files_ime_theme">Tiện ích giao diện</string>
@@ -675,7 +678,7 @@
     <string name="backup_and_restore__restore__metadata_error_nothing_to_restore">Tệp sao lưu này không có gì để khôi phục, hãy chọn tệp khác.</string>
     <string name="backup_and_restore__restore__mode">Cách khôi phục</string>
     <string name="backup_and_restore__restore__mode_merge">Gộp với dữ liệu hiện tại</string>
-    <string name="backup_and_restore__restore__mode_erase_and_overwrite">Xóa và ghi đè dữ liệu hiện tại</string>
+    <string name="backup_and_restore__restore__mode_erase_and_overwrite">Thay thế dữ liệu trong các mục đã chọn</string>
     <string name="backup_and_restore__restore__success">Đã khôi phục dữ liệu!</string>
     <string name="backup_and_restore__restore__failure">Không khôi phục được dữ liệu: {error_message}</string>
     <string name="crash_dialog__title">Báo cáo lỗi NBoard</string>
