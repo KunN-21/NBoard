@@ -58,7 +58,7 @@ class TelexKeyOrderTest {
                 val word = onset + rime
                 // "does" and "goes" stay English.
                 if (TelexEngine.TONELESS_OE.matches(word)) continue
-                for (keys in keysFor(word, tone) - TelexEngine.ENGLISH) {
+                for (keys in keysFor(word, tone)) {
                     val out = Normalizer.normalize(engine.transform(keys), Normalizer.Form.NFD)
                     val found = tones.entries.firstOrNull { it.value in out }?.key
                     val bare = Normalizer.normalize(out.filter { it !in tones.values }, Normalizer.Form.NFC)

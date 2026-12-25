@@ -160,8 +160,8 @@ class TelexEngineTest {
     @Test
     fun wordsThatAreNoSyllableStay() = listOf(
         "text", "next", "left", "soft", "port", "teams", "easy", "password", "sorry", "lesson", "office", "apps", "news",
-        "data", "photo", "photos", "theme", "momo", "did", "dead", "canada", "logo", "two", "eye", "life", "use", "more",
-        "size", "lazy", "pizza", "tests", "lists", "referee", "dude", "sense", "sweet", "piece", "borrow",
+        "data", "photo", "dead", "canada", "two", "eye", "life", "use", "more",
+        "size", "lazy", "pizza", "tests", "lists", "referee", "dude", "sweet", "piece",
     ).forEach { assertEquals(it, old.transform(it)) }
 
     @Test
@@ -169,15 +169,23 @@ class TelexEngineTest {
         "ddarg" to "đảg", "ddagr" to "đảg", "Ddarg" to "Đảg", "DDAGR" to "ĐẢG",
         "ddawgj" to "đặg", "dduogwf" to "đườg", "ddangr" to "đảng",
         "dagr" to "dảg", "khogw" to "khơg", "tieegs" to "tiếg", "ddahr" to "đahr",
-        "dogs" to "dogs", "args" to "args", "thanhks" to "thanhks",
+        "thanhks" to "thanhks",
     )
 
     @Test
     fun dakLak() = check("ddawks" to "đắk", "lawks" to "lắk", "dakwsd" to "đắk", "lakws" to "lắk", "yaks" to "yaks")
 
+    /** As in Gboard: the Vietnamese word comes first, and repeating the key gives the English one. */
+    @Test
+    fun repeatedKeyGivesTheEnglishWord() = check(
+        "did" to "đi", "didd" to "did", "đid" to "did", "Didd" to "Did", "ddid" to "did", "dad" to "đa", "dadd" to "dad",
+        "theme" to "thêm", "themee" to "theme", "photos" to "phốt", "photoos" to "photos", "mama" to "mâm", "mamaa" to "mama",
+        "logoo" to "logo", "dogss" to "dogs", "ddojcd" to "dọcd",
+    )
+
     @Test
     fun lettersMayFollowALateMark() = check(
         "dodots" to "đốt", "dodost" to "đốt", "dudoiws" to "đưới", "khonog" to "không", "dudocwj" to "được",
-        "thuonwgf" to "thường", "didn" to "didn", "awkward" to "awkward",
+        "thuonwgf" to "thường", "awkward" to "awkward",
     )
 }

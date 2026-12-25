@@ -66,18 +66,6 @@ class TelexEngine(
             'o' to mapOf("o" to "ô", "oi" to "ôi", "uo" to "uô", "uoi" to "uôi"),
         )
 
-        /**
-         * Common words that would otherwise turn into a syllable, because a key later in the word is also a mark or
-         * an undo ("theme" into "thêm", "borrow" into "borow").
-         */
-        val ENGLISH = setOf(
-            "args", "bags", "blogs", "bugs", "dogs", "figs", "logo", "logs", "tags",
-            "ana", "bingo", "bongo", "borrow", "coco", "como", "congo", "dad", "deed", "defend", "dense", "detest", "did", "didn",
-            "died", "dodo", "donor", "dwarf", "gene", "genre", "ghana", "hawk", "hawks", "honor", "karma", "lama", "mama", "manga",
-            "maya", "meme", "metres", "meters", "momo", "mono", "monsoon", "moscow", "motor", "motors", "nana", "omo",
-            "papa", "pasta", "photo", "photos", "sense", "sorrow", "sweet", "sweep", "swift", "swiss", "sworn", "tense", "theme",
-            "tomorrow", "tweet", "two",
-        )
 
         val TONES: Map<Char, Map<Char, Char>> = mapOf(
             'a' to mapOf('s' to 'á', 'f' to 'à', 'r' to 'ả', 'x' to 'ã', 'j' to 'ạ'),
@@ -103,7 +91,7 @@ class TelexEngine(
     fun transform(raw: String): String {
         if (raw.isEmpty()) return raw
         val lower = raw.lowercase()
-        if (lower.first() == 'w' || lower in ENGLISH || lower in englishWords) return raw
+        if (lower.first() == 'w' || lower in englishWords) return raw
 
         val base = StringBuilder()
         var tone: Char? = null
@@ -126,6 +114,8 @@ class TelexEngine(
                     if (!applyLetter(base, c)) {
                         // The w of "tw" stands for a whole letter, so there are no vowels to go back to.
                         if (c == 'w' && lower[i - 1] == 'w' && 'u' !in lower.take(i)) return raw.removeRange(i, i + 1)
+                        // "didd" and "ddid" give "did".
+                        if (c == 'd') return matchCase(raw, placeTone(base.toString(), tone) + lower.substring(i))
                         return undone(raw, i, base.toString(), tone)
                     }
                     if (base.length == length && (base.last() !in VOWELS || (c == 'd' && length > 1))) hasLateMark = true
@@ -137,7 +127,7 @@ class TelexEngine(
         var end = base.length
         while (!isValidVietnamese(base.substring(0, end)) && end > 1 && base[end - 1] == base[end - 2]) end--
         val word = base.substring(0, end)
-        if (!isValidVietnamese(word) || (tone != null && !canCarry(word, tone)) ||
+        if (!isValidVietnamese(word) || (word.endsWith("ưo") && 'u' !in lower && 'ư' !in lower) || (tone != null && !canCarry(word, tone)) ||
             // "piece", "dude": such a word needs a tone or another mark, which may still follow ("vietej", "dudoiws").
             (hasLateMark && tone == null && (STOP_CODA.matches(word) || !canCarry(word, 's')))
         ) return transformAbbreviation(raw)
@@ -196,6 +186,10 @@ class TelexEngine(
         if (c == 'd' && base.startsWith("d") && vowels != null && isValidVietnamese(base.toString())) {
             base.setCharAt(0, 'đ')
             return true
+        }
+        if (c == 'd' && base.startsWith("đ") && vowels != null && isValidVietnamese(base.toString())) {
+            base.setCharAt(0, 'd')
+            return false
         }
         if (c == 'w' && vowels == null && isValidVietnamese(base.toString() + 'ư')) {
             base.append('ư')
