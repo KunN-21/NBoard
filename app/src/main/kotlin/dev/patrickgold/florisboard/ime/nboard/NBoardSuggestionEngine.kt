@@ -303,6 +303,49 @@ class NBoardSuggestionEngine internal constructor(
         }
     }
 
+    /** Everything learned from typing, in the form of the store, for a backup. */
+    @Synchronized
+    fun exportLearned(): Map<String, Int> =
+        unigram.mapKeys { UNIGRAM_PREFIX + it.key } + bigram.mapKeys { BIGRAM_PREFIX + it.key } +
+            kept.associate { KEPT_PREFIX + it to 1 } + dismissed.associate { DISMISSED_PREFIX + it to 1 }
+
+    /** Adds [entries] of [exportLearned], keeping the higher count, or puts them in place of what is there. */
+    @Synchronized
+    fun importLearned(entries: Map<String, Int>, replace: Boolean) {
+        if (replace) {
+            clearLearned()
+            dismissed.forEach { store.write(DISMISSED_PREFIX + it, 0) }
+            dismissed.clear()
+        }
+        fun merge(map: MutableMap<String, Int>, prefix: String, maxSize: Int) {
+            val before = map.toMap()
+            for ((key, count) in entries) {
+                val word = key.removePrefix(prefix)
+                if (word == key || word.isEmpty() || count !in 1..MAX_IMPORTED_COUNT) continue
+                map[word] = maxOf(count, map[word] ?: 0)
+            }
+            map.entries.sortedByDescending { it.value }.drop(maxSize).map { it.key }.forEach(map::remove)
+            for (word in before.keys + map.keys) {
+                if (map[word] != before[word]) store.write(prefix + word, map[word] ?: 0)
+            }
+        }
+        merge(unigram, UNIGRAM_PREFIX, UNIGRAM_MAX)
+        merge(bigram, BIGRAM_PREFIX, BIGRAM_MAX)
+        for (key in entries.keys) when {
+            key.startsWith(KEPT_PREFIX) -> keep(key.removePrefix(KEPT_PREFIX))
+            key.startsWith(DISMISSED_PREFIX) -> dismiss(key.removePrefix(DISMISSED_PREFIX))
+        }
+    }
+
+    /** Forgets the words the user typed. Suggestions they removed stay hidden. */
+    @Synchronized
+    fun clearLearned() {
+        exportLearned().keys.filter { !it.startsWith(DISMISSED_PREFIX) }.forEach { store.write(it, 0) }
+        unigram.clear()
+        bigram.clear()
+        kept.clear()
+    }
+
     /** Called with the text before the cursor whenever the editor content changes. */
     @Synchronized
     fun learn(textBeforeCursor: String) {
@@ -493,6 +536,8 @@ class NBoardSuggestionEngine internal constructor(
         private const val COMPLETIONS_FIRST = 9
         private const val UNIGRAM_MAX = 400
         private const val BIGRAM_MAX = 1200
+        /** Low enough that the sum of all counts still is an Int. */
+        private const val MAX_IMPORTED_COUNT = 1_000_000
 
         /** Starter followers so first-run users still see useful next words. */
         private val SeedFollowers = mapOf(

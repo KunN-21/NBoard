@@ -144,17 +144,21 @@ class DictionaryManager private constructor(context: Context) {
         }
     }
 
+    /** Opens the internal dictionary even if it is turned off for suggestions, as backups need it too. */
+    @Synchronized
+    fun openFlorisUserDictionary(context: Context): FlorisUserDictionaryDatabase {
+        return florisUserDictionaryDatabase ?: Room.databaseBuilder(
+            context.applicationContext,
+            FlorisUserDictionaryDatabase::class.java,
+            FlorisUserDictionaryDatabase.DB_FILE_NAME
+        ).allowMainThreadQueries().build().also { florisUserDictionaryDatabase = it }
+    }
+
     @Synchronized
     fun loadUserDictionariesIfNecessary() {
         val context = applicationContext.get() ?: return
 
-        if (florisUserDictionaryDatabase == null && prefs.dictionary.enableFlorisUserDictionary.get()) {
-            florisUserDictionaryDatabase = Room.databaseBuilder(
-                context,
-                FlorisUserDictionaryDatabase::class.java,
-                FlorisUserDictionaryDatabase.DB_FILE_NAME
-            ).allowMainThreadQueries().build()
-        }
+        if (prefs.dictionary.enableFlorisUserDictionary.get()) openFlorisUserDictionary(context)
         if (systemUserDictionaryDatabase == null && prefs.dictionary.enableSystemUserDictionary.get()) {
             systemUserDictionaryDatabase = SystemUserDictionaryDatabase(context)
         }

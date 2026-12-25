@@ -470,6 +470,10 @@
     <string name="pref__suggestion__api30_inline_suggestions_enabled__label" comment="Preference title">System autofill suggestions</string>
     <string name="pref__suggestion__api30_inline_suggestions_enabled__summary" comment="Preference summary">Show inline suggestions provided by autofill services</string>
     <string name="pref__suggestion__incognito_mode__label" comment="Label of Incognito mode preference in Typing">Incognito mode</string>
+    <string name="pref__suggestion__delete_learned__label">Delete learned words</string>
+    <string name="pref__suggestion__delete_learned__summary">Forget the words and word pairs you typed</string>
+    <string name="pref__suggestion__delete_learned__confirm">NBoard will forget all words and word pairs learned from your typing. This cannot be undone. Your personal dictionary, notes, text shortcuts and stickers are kept.</string>
+    <string name="pref__suggestion__delete_learned__done">Learned words deleted</string>
     <string name="pref__correction__title" comment="Preference group title">Corrections</string>
     <string name="pref__correction__auto_capitalization__label" comment="Preference title">Auto-capitalization</string>
     <string name="pref__correction__auto_capitalization__summary" comment="Preference summary">Capitalize words based on the current input context</string>
@@ -637,6 +641,17 @@
     <string name="backup_and_restore__back_up__files_stickers">Personal stickers</string>
     <string name="backup_and_restore__back_up__files_notes">Notes</string>
     <string name="backup_and_restore__back_up__files_shortcuts">Text shortcuts</string>
+    <string name="backup_and_restore__back_up__files_learned_words">Learned words</string>
+    <string name="backup_and_restore__back_up__files_user_dictionary">Personal dictionary</string>
+    <string name="backup_and_restore__password">Password</string>
+    <string name="backup_and_restore__password__optional">Password (optional)</string>
+    <string name="backup_and_restore__password__repeat">Repeat password</string>
+    <string name="backup_and_restore__password__none">Without a password, anyone who has the file can read it.</string>
+    <string name="backup_and_restore__password__required">Learned words can reveal what you type. Set a password to back them up.</string>
+    <string name="backup_and_restore__password__mismatch">The passwords do not match yet.</string>
+    <string name="backup_and_restore__password__warning">If you forget this password, nobody can open the backup.</string>
+    <string name="backup_and_restore__password__enter">Enter password</string>
+    <string name="backup_and_restore__password__wrong">Wrong password or damaged file</string>
     <string name="backup_and_restore__back_up__files_ime_keyboard">Keyboard extensions</string>
     <string name="backup_and_restore__back_up__files_ime_spelling">Spelling extensions / dictionaries</string>
     <string name="backup_and_restore__back_up__files_ime_theme">Theme extensions</string>

@@ -18,7 +18,12 @@ package dev.patrickgold.florisboard.app.settings.advanced
 import android.content.Context
 import android.graphics.BitmapFactory
 import androidx.room.withTransaction
+import dev.patrickgold.florisboard.ime.dictionary.DictionaryManager
+import dev.patrickgold.florisboard.ime.dictionary.FREQUENCY_MAX
+import dev.patrickgold.florisboard.ime.dictionary.FREQUENCY_MIN
+import dev.patrickgold.florisboard.ime.dictionary.UserDictionaryEntry
 import dev.patrickgold.florisboard.ime.nboard.AbbreviationEntity
+import dev.patrickgold.florisboard.ime.nboard.NBoardSuggestionEngine
 import dev.patrickgold.florisboard.ime.nboard.NoteEntity
 import dev.patrickgold.florisboard.ime.sticker.StickerDatabase
 import dev.patrickgold.florisboard.ime.sticker.StickerEntity
@@ -32,6 +37,13 @@ internal suspend fun Backup.FilesSelector.exportPersonal(context: Context, dir: 
     val db by lazy { StickerDatabase.get(context) }
     if (notes) dir.resolve(Backup.Part.notes.path).writeJson(db.noteDao().getAll().first())
     if (shortcuts) dir.resolve(Backup.Part.shortcuts.path).writeJson(db.abbreviationDao().getAll().first())
+    if (learnedWords) {
+        dir.resolve(Backup.Part.learnedWords.path).writeJson(NBoardSuggestionEngine.get(context).exportLearned())
+    }
+    if (userDictionary) {
+        val dao = DictionaryManager.default().openFlorisUserDictionary(context).userDictionaryDao()
+        dir.resolve(Backup.Part.userDictionary.path).writeJson(dao.queryAll())
+    }
     if (stickers) {
         val rows = db.stickerDao().getAll().first()
         rows.forEachIndexed { index, row ->
@@ -42,6 +54,29 @@ internal suspend fun Backup.FilesSelector.exportPersonal(context: Context, dir: 
 }
 
 internal suspend fun Backup.FilesSelector.restorePersonal(context: Context, dir: File, replace: Boolean) {
+    // Read everything first, so a damaged file changes nothing.
+    val learned = if (!learnedWords) null else dir.resolve(Backup.Part.learnedWords.path).readJson<Map<String, Int>>()
+    val entries = if (!userDictionary) null else {
+        dir.resolve(Backup.Part.userDictionary.path).readJson<List<UserDictionaryEntry>>()
+            .onEach { require(it.word.isNotBlank() && it.freq in FREQUENCY_MIN..FREQUENCY_MAX) }
+    }
+    restoreStickerDatabase(context, dir, replace)
+    if (entries != null) {
+        val db = DictionaryManager.default().openFlorisUserDictionary(context)
+        val dao = db.userDictionaryDao()
+        db.withTransaction {
+            if (replace) dao.deleteAll()
+            for (entry in entries) {
+                val same = dao.queryExact(entry.word).find { it.locale == entry.locale && it.shortcut == entry.shortcut }
+                if (same == null) dao.insert(entry.copy(id = 0))
+                else if (entry.freq > same.freq) dao.update(same.copy(freq = entry.freq))
+            }
+        }
+    }
+    if (learned != null) NBoardSuggestionEngine.get(context).importLearned(learned, replace)
+}
+
+private suspend fun Backup.FilesSelector.restoreStickerDatabase(context: Context, dir: File, replace: Boolean) {
     if (!stickers && !notes && !shortcuts) return
     val db = StickerDatabase.get(context)
     val newFiles = mutableListOf<File>()

@@ -19,18 +19,25 @@ package dev.patrickgold.florisboard.app.settings.typing
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material.icons.filled.Contacts
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.SpaceBar
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.vectorResource
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.LocalNavController
 import dev.patrickgold.florisboard.app.Routes
 import dev.patrickgold.florisboard.app.enumDisplayEntriesOf
 import dev.patrickgold.florisboard.ime.keyboard.IncognitoMode
+import dev.patrickgold.florisboard.ime.nboard.NBoardSuggestionEngine
 import dev.patrickgold.florisboard.ime.nlp.SpellingLanguageMode
 import dev.patrickgold.florisboard.ime.telex.ToneStyle
 import dev.patrickgold.florisboard.lib.compose.FlorisScreen
@@ -39,7 +46,12 @@ import dev.patrickgold.jetpref.datastore.ui.ListPreference
 import dev.patrickgold.jetpref.datastore.ui.Preference
 import dev.patrickgold.jetpref.datastore.ui.PreferenceGroup
 import dev.patrickgold.jetpref.datastore.ui.SwitchPreference
+import dev.patrickgold.jetpref.material.ui.JetPrefAlertDialog
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.florisboard.lib.android.AndroidVersion
+import org.florisboard.lib.android.showLongToast
 import org.florisboard.lib.compose.stringRes
 
 @OptIn(ExperimentalJetPrefDatastoreUi::class)
@@ -50,7 +62,28 @@ fun TypingScreen() = FlorisScreen {
 
     val navController = LocalNavController.current
 
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var confirmDeleteLearned by remember { mutableStateOf(false) }
+
     content {
+        if (confirmDeleteLearned) {
+            JetPrefAlertDialog(
+                title = stringRes(R.string.pref__suggestion__delete_learned__label),
+                confirmLabel = stringRes(R.string.action__delete),
+                onConfirm = {
+                    confirmDeleteLearned = false
+                    scope.launch {
+                        withContext(Dispatchers.Default) { NBoardSuggestionEngine.get(context).clearLearned() }
+                        context.showLongToast(R.string.pref__suggestion__delete_learned__done)
+                    }
+                },
+                dismissLabel = stringRes(R.string.action__cancel),
+                onDismiss = { confirmDeleteLearned = false },
+            ) {
+                Text(stringRes(R.string.pref__suggestion__delete_learned__confirm))
+            }
+        }
         ListPreference(
             prefs.keyboard.telexToneStyle,
             title = stringRes(R.string.pref__keyboard__telex_tone_style__label),
@@ -73,6 +106,12 @@ fun TypingScreen() = FlorisScreen {
                 icon = ImageVector.vectorResource(id = R.drawable.ic_incognito),
                 title = stringRes(R.string.pref__suggestion__incognito_mode__label),
                 entries = enumDisplayEntriesOf(IncognitoMode::class),
+            )
+            Preference(
+                icon = Icons.Default.Delete,
+                title = stringRes(R.string.pref__suggestion__delete_learned__label),
+                summary = stringRes(R.string.pref__suggestion__delete_learned__summary),
+                onClick = { confirmDeleteLearned = true },
             )
         }
 

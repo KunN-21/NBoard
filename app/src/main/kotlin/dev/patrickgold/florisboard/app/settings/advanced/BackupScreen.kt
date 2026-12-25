@@ -20,10 +20,16 @@ import android.content.ContentUris
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TriStateCheckbox
@@ -36,6 +42,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ShareCompat
 import androidx.core.content.FileProvider
@@ -57,6 +65,7 @@ import dev.patrickgold.florisboard.lib.io.ZipUtils
 import dev.patrickgold.jetpref.datastore.runtime.AndroidAppDataStorage
 import dev.patrickgold.jetpref.datastore.runtime.FileBasedStorage
 import dev.patrickgold.jetpref.material.ui.JetPrefListItem
+import dev.patrickgold.jetpref.material.ui.JetPrefTextField
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -95,6 +104,8 @@ object Backup {
         stickers(R.string.backup_and_restore__back_up__files_stickers, "stickers.json"),
         notes(R.string.backup_and_restore__back_up__files_notes, "notes.json"),
         shortcuts(R.string.backup_and_restore__back_up__files_shortcuts, "shortcuts.json"),
+        learnedWords(R.string.backup_and_restore__back_up__files_learned_words, "learned_words.json"),
+        userDictionary(R.string.backup_and_restore__back_up__files_user_dictionary, "user_dictionary.json"),
         imeKeyboard(R.string.backup_and_restore__back_up__files_ime_keyboard, "files/${ExtensionManager.IME_KEYBOARD_PATH}"),
         imeTheme(R.string.backup_and_restore__back_up__files_ime_theme, "files/${ExtensionManager.IME_THEME_PATH}"),
         clipboardTextItems(R.string.backup_and_restore__back_up__files_clipboard_history__clipboard_text_items, "clipboard/$CLIPBOARD_TEXT_ITEMS_JSON_NAME"),
@@ -118,6 +129,8 @@ object Backup {
         val stickers get() = Part.stickers in selected
         val notes get() = Part.notes in selected
         val shortcuts get() = Part.shortcuts in selected
+        val learnedWords get() = Part.learnedWords in selected
+        val userDictionary get() = Part.userDictionary in selected
         val imeKeyboard get() = Part.imeKeyboard in selected
         val imeTheme get() = Part.imeTheme in selected
         val clipboardTextItems get() = Part.clipboardTextItems in selected
@@ -149,9 +162,12 @@ fun BackupScreen() = FlorisScreen {
     val backupFilesSelector = remember { Backup.FilesSelector() }
     var backupWorkspace by remember { mutableStateOf<CacheManager.BackupAndRestoreWorkspace?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var password by remember { mutableStateOf("") }
+    var repeatedPassword by remember { mutableStateOf("") }
+    val mediaType = if (password.isEmpty()) FileRegistry.BackupArchive.mediaType else "application/octet-stream"
 
     val backUpToFileSystemLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/zip"),
+        contract = ActivityResultContracts.CreateDocument(mediaType),
         onResult = { uri ->
             if (uri == null) {
                 // User can modify checkboxes between cancellation and second
@@ -242,6 +258,13 @@ fun BackupScreen() = FlorisScreen {
         workspace.inputDir.subFile(Backup.METADATA_JSON_NAME).writeJson(workspace.metadata)
         workspace.zipFile = workspace.outputDir.subFile(Backup.defaultFileName(workspace.metadata))
         ZipUtils.zip(workspace.inputDir, workspace.zipFile)
+        if (password.isNotEmpty()) {
+            val plainFile = workspace.zipFile
+            workspace.zipFile = workspace.outputDir.subFile("${plainFile.nameWithoutExtension}.nboard")
+            BackupCrypto.encrypt(plainFile, workspace.zipFile, password)
+            plainFile.delete()
+            workspace.inputDir.deleteRecursively()
+        }
     }
 
     suspend fun prepareAndPerformBackup() {
@@ -257,7 +280,7 @@ fun BackupScreen() = FlorisScreen {
                         FileProvider.getUriForFile(context, Backup.FILE_PROVIDER_AUTHORITY, backupWorkspace!!.zipFile)
                     val shareIntent = ShareCompat.IntentBuilder(context)
                         .setStream(uri)
-                        .setType(FileRegistry.BackupArchive.mediaType)
+                        .setType(mediaType)
                         .createChooserIntent()
                         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     context.startActivity(shareIntent)
@@ -291,7 +314,8 @@ fun BackupScreen() = FlorisScreen {
                     }
                 },
                 text = stringRes(R.string.action__back_up),
-                enabled = !busy && backupFilesSelector.atLeastOneSelected(),
+                enabled = !busy && backupFilesSelector.atLeastOneSelected() && password == repeatedPassword &&
+                    (password.isNotEmpty() || !backupFilesSelector.learnedWords),
             )
         }
     }
@@ -324,7 +348,46 @@ fun BackupScreen() = FlorisScreen {
             filesSelector = backupFilesSelector,
             title = stringRes(R.string.backup_and_restore__back_up__files),
         )
+        FlorisOutlinedBox(
+            modifier = Modifier.defaultFlorisOutlinedBox(),
+            title = stringRes(R.string.backup_and_restore__password__optional),
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                PasswordField(password, R.string.backup_and_restore__password) {
+                    password = it
+                    if (it.isEmpty()) repeatedPassword = ""
+                }
+                if (password.isNotEmpty()) {
+                    PasswordField(repeatedPassword, R.string.backup_and_restore__password__repeat) { repeatedPassword = it }
+                }
+                Text(
+                    text = stringRes(when {
+                        password.isEmpty() && backupFilesSelector.learnedWords -> R.string.backup_and_restore__password__required
+                        password.isEmpty() -> R.string.backup_and_restore__password__none
+                        password != repeatedPassword -> R.string.backup_and_restore__password__mismatch
+                        else -> R.string.backup_and_restore__password__warning
+                    }),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
     }
+}
+
+@Composable
+internal fun PasswordField(value: String, label: Int, onValueChange: (String) -> Unit) {
+    JetPrefTextField(
+        modifier = Modifier.fillMaxWidth(),
+        labelText = stringRes(label),
+        value = value,
+        onValueChange = onValueChange,
+        singleLine = true,
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+    )
 }
 
 @Composable

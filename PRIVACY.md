@@ -8,7 +8,7 @@ NBoard không có quyền Internet, không có quảng cáo và không có công
 
 | Dữ liệu | Dùng để | Cách xóa |
 |---|---|---|
-| Từ và cặp từ bạn hay gõ | Xếp hạng gợi ý | Xóa dữ liệu ứng dụng trong cài đặt Android |
+| Từ và cặp từ bạn hay gõ | Xếp hạng gợi ý | **Xóa từ đã học** trong Cài đặt → Gõ chữ |
 | Lịch sử nhớ tạm | Dán lại | Xóa từng mục hoặc xóa hết trong bảng nhớ tạm |
 | Sticker, ghi chú, gõ tắt | Chèn nhanh | Xóa trong từng bảng |
 | Từ điển cá nhân, cài đặt | Gợi ý và cấu hình bàn phím | Trong phần cài đặt của NBoard |
@@ -25,7 +25,7 @@ Nút micro chuyển sang công cụ giọng nói bạn đã bật trên máy, v�
 
 Nếu bạn bật sao lưu của Android, hệ thống có thể sao lưu cài đặt, chủ đề, bố cục và từ điển cá nhân của NBoard. Từ đã học, bảng nhớ tạm, ghi chú, gõ tắt và sticker không nằm trong bản sao lưu này.
 
-Tính năng sao lưu trong NBoard tạo một tệp do bạn chọn nơi lưu. Tệp ZIP không mã hóa. Bạn có thể chọn cài đặt, tiện ích bàn phím, giao diện, sticker, ghi chú, gõ tắt và từng loại dữ liệu bảng nhớ tạm. Từ đã học không được xuất. Chỉ chia sẻ tệp với người bạn tin tưởng.
+Tính năng sao lưu trong NBoard tạo một tệp do bạn chọn nơi lưu. Bạn có thể chọn cài đặt, tiện ích bàn phím, giao diện, sticker, ghi chú, gõ tắt, từ đã học, từ điển cá nhân và từng loại dữ liệu bảng nhớ tạm. Nếu bạn đặt mật khẩu, tệp được mã hóa bằng AES-256; quên mật khẩu thì không ai mở được. Nếu không, tệp là ZIP không mã hóa. Từ đã học chỉ được sao lưu khi có mật khẩu. Chỉ chia sẻ tệp với người bạn tin tưởng.
 
 ## Liên kết ra ngoài
 

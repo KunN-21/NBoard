@@ -28,7 +28,7 @@ class NBoardSuggestionEngineTest {
         val values = mutableMapOf<String, Int>()
         override fun readAll() = values.toMap()
         override fun write(key: String, value: Int) {
-            values[key] = value
+            if (value == 0) values.remove(key) else values[key] = value
         }
     }
 
@@ -205,6 +205,36 @@ class NBoardSuggestionEngineTest {
         engine.dismiss("chơi")
         assertFalse(engine.suggest("đi").any { it.text == "chơi" })
         assertFalse(engine(store).suggest("đi").any { it.text == "chơi" })
+    }
+
+    @Test
+    fun learnedWordsMergeWithTheHigherCount() {
+        val store = FakeStore()
+        val engine = engine(store)
+        engine.learn("hôm nay ")
+        engine.importLearned(mapOf("u:nay" to 7, "u:hôm" to 0, "u:" to 3, "b:nay\u0001đi" to 2, "x:chơi" to 1, "?:a" to 1), replace = false)
+        val merged = mapOf("u:hôm" to 1, "u:nay" to 7, "b:hom\u0001nay" to 1, "b:nay\u0001đi" to 2, "x:chơi" to 1)
+        assertEquals(merged, engine.exportLearned())
+        assertEquals(merged, store.values)
+        engine.importLearned(mapOf("u:nay" to 2), replace = false)
+        assertEquals(merged, store.values)
+        engine.importLearned(mapOf("u:mới" to 2), replace = true)
+        assertEquals(mapOf("u:mới" to 2), engine.exportLearned())
+        assertEquals(mapOf("u:mới" to 2), store.values.toMap())
+        engine.importLearned((1..500).associate { "u:w$it" to it }, replace = false)
+        assertEquals((101..500).associate { "u:w$it" to it }, store.values.toMap())
+    }
+
+    @Test
+    fun clearingForgetsTypedWordsOnly() {
+        val store = FakeStore()
+        val engine = engine(store)
+        engine.learn("hôm nay ")
+        engine.keep("khonh")
+        engine.dismiss("chơi")
+        engine.clearLearned()
+        assertEquals(mapOf("x:chơi" to 1), store.values.toMap())
+        assertEquals(mapOf("x:chơi" to 1), engine.exportLearned())
     }
 
     @Test

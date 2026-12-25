@@ -59,7 +59,9 @@ import dev.patrickgold.jetpref.datastore.runtime.AndroidAppDataStorage
 import dev.patrickgold.jetpref.datastore.runtime.FileBasedStorage
 import dev.patrickgold.jetpref.datastore.runtime.ImportStrategy
 import dev.patrickgold.jetpref.datastore.ui.Preference
+import dev.patrickgold.jetpref.material.ui.JetPrefAlertDialog
 import java.io.FileNotFoundException
+import java.security.GeneralSecurityException
 import java.text.DateFormat
 import java.util.*
 import kotlinx.coroutines.CoroutineScope
@@ -104,6 +106,41 @@ fun RestoreScreen() = FlorisScreen {
         mutableStateOf<CacheManager.BackupAndRestoreWorkspace?>(null)
     }
 
+    // An encrypted file that waits for its password.
+    var lockedWorkspace by remember {
+        mutableStateOf<CacheManager.BackupAndRestoreWorkspace?>(null)
+    }
+
+    suspend fun openArchive(workspace: CacheManager.BackupAndRestoreWorkspace) {
+        withContext(Dispatchers.IO) {
+            ZipUtils.unzip(workspace.zipFile, workspace.outputDir)
+            workspace.metadata = try {
+                workspace.outputDir.subFile(Backup.METADATA_JSON_NAME).readJson()
+            } catch (e: FileNotFoundException) {
+                error("Invalid archive: either backup_metadata.json is missing or file is not a ZIP archive.")
+            }
+        }
+        workspace.restoreWarningId = when {
+            workspace.metadata.versionCode != BuildConfig.VERSION_CODE -> {
+                R.string.backup_and_restore__restore__metadata_warn_different_version
+            }
+            workspace.metadata.packageName != BuildConfig.APPLICATION_ID -> {
+                R.string.backup_and_restore__restore__metadata_warn_different_vendor
+            }
+            else -> null
+        }
+        restoreFilesSelector = Backup.FilesSelector(workspace.outputDir)
+        importStrategy = ImportStrategy.Merge
+        workspace.restoreErrorId = when {
+            !restoreFilesSelector.atLeastOneSelected() -> R.string.backup_and_restore__restore__metadata_error_nothing_to_restore
+            workspace.metadata.packageName.isBlank() || workspace.metadata.versionCode < Restore.MIN_VERSION_CODE -> {
+                R.string.backup_and_restore__restore__metadata_error_invalid_metadata
+            }
+            else -> null
+        }
+        restoreWorkspace = workspace
+    }
+
     val restoreDataFromFileSystemLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent(),
         onResult = { uri ->
@@ -117,32 +154,8 @@ fun RestoreScreen() = FlorisScreen {
                     withContext(Dispatchers.IO) {
                         workspace.zipFile = workspace.inputDir.subFile(Restore.BACKUP_ARCHIVE_FILE_NAME)
                         context.contentResolver.readToFile(uri, workspace.zipFile)
-                        ZipUtils.unzip(workspace.zipFile, workspace.outputDir)
-                        workspace.metadata = try {
-                            workspace.outputDir.subFile(Backup.METADATA_JSON_NAME).readJson()
-                        } catch (e: FileNotFoundException) {
-                            error("Invalid archive: either backup_metadata.json is missing or file is not a ZIP archive.")
-                        }
                     }
-                    workspace.restoreWarningId = when {
-                        workspace.metadata.versionCode != BuildConfig.VERSION_CODE -> {
-                            R.string.backup_and_restore__restore__metadata_warn_different_version
-                        }
-                        workspace.metadata.packageName != BuildConfig.APPLICATION_ID -> {
-                            R.string.backup_and_restore__restore__metadata_warn_different_vendor
-                        }
-                        else -> null
-                    }
-                    restoreFilesSelector = Backup.FilesSelector(workspace.outputDir)
-                    importStrategy = ImportStrategy.Merge
-                    workspace.restoreErrorId = when {
-                        !restoreFilesSelector.atLeastOneSelected() -> R.string.backup_and_restore__restore__metadata_error_nothing_to_restore
-                        workspace.metadata.packageName.isBlank() || workspace.metadata.versionCode < Restore.MIN_VERSION_CODE -> {
-                            R.string.backup_and_restore__restore__metadata_error_invalid_metadata
-                        }
-                        else -> null
-                    }
-                    restoreWorkspace = workspace
+                    if (BackupCrypto.isEncrypted(workspace.zipFile)) lockedWorkspace = workspace else openArchive(workspace)
                 } catch (error: Exception) {
                     workspace.close()
                     context.showLongToast(R.string.backup_and_restore__restore__failure, "error_message" to error.localizedMessage)
@@ -152,6 +165,44 @@ fun RestoreScreen() = FlorisScreen {
             }
         },
     )
+
+    lockedWorkspace?.let { workspace ->
+        var password by remember(workspace) { mutableStateOf("") }
+        JetPrefAlertDialog(
+            title = stringRes(R.string.backup_and_restore__password__enter),
+            confirmLabel = stringRes(R.string.action__ok),
+            onConfirm = {
+                if (password.isEmpty()) return@JetPrefAlertDialog
+                lockedWorkspace = null
+                restoreScope.launch {
+                    busy = true
+                    try {
+                        withContext(Dispatchers.IO) {
+                            val plainFile = workspace.inputDir.subFile("decrypted.zip")
+                            BackupCrypto.decrypt(workspace.zipFile, plainFile, password)
+                            workspace.zipFile = plainFile
+                        }
+                        openArchive(workspace)
+                    } catch (error: GeneralSecurityException) {
+                        lockedWorkspace = workspace
+                        context.showLongToast(R.string.backup_and_restore__password__wrong)
+                    } catch (error: Exception) {
+                        workspace.close()
+                        context.showLongToast(R.string.backup_and_restore__restore__failure, "error_message" to error.localizedMessage)
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            dismissLabel = stringRes(R.string.action__cancel),
+            onDismiss = {
+                workspace.close()
+                lockedWorkspace = null
+            },
+        ) {
+            PasswordField(password, R.string.backup_and_restore__password) { password = it }
+        }
+    }
 
     suspend fun performRestore() {
         val workspace = restoreWorkspace!!
