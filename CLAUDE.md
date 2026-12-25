@@ -1,6 +1,6 @@
 # NBoard
 
-Bàn phím Android tiếng Việt, fork từ FlorisBoard v0.5.2 commit `2e82060251897226c0739b9f52d1d051b02305fb` (Kotlin, Apache-2.0). Design: `docs/superpowers/specs/2026-12-15-nboard-design.md`.
+Bàn phím Android tiếng Việt, fork từ FlorisBoard v0.5.2 commit `2e82060251897226c0739b9f52d1d051b02305fb` (Kotlin, Apache-2.0).
 
 ## Lệnh
 
