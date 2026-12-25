@@ -36,12 +36,57 @@
 RAM không tăng dần khi gõ liên tục: qua khoảng 600 lần chạm phím và 30 lần đóng mở, NBoard giữ ở mức 59–65 MB.
 
 <details>
-<summary>Cách đo và giới hạn của phép đo</summary>
+<summary><b>Cách đo, số liệu từng lần và giới hạn</b></summary>
 
-- Đo tháng 12/2026 trên emulator Android x86_64 (API 37): cùng một trang, cùng 21 lần chạm phím, chờ 12 giây rồi đọc `TOTAL PSS` bằng `dumpsys meminfo`. Số trong bảng là trung vị của 5 lần.
-- Độ ổn định: gõ và đóng mở bàn phím 6 đợt liên tiếp trong cùng một tiến trình, đọc PSS sau mỗi đợt.
-- Gboard là bản cài sẵn trên emulator, dùng ngôn ngữ mặc định. Dung lượng tải từ Google Play có thể khác.
-- Gboard có nhiều tính năng mà NBoard không có, ví dụ gõ trượt và nhiều ngôn ngữ hơn. Con số trên máy của bạn có thể khác.
+Đo ngày 25/12/2026 trên emulator Android x86_64 (API 37). NBoard là file APK đã phát hành, Gboard là bản cài sẵn trên emulator.
+
+**Dung lượng APK**
+
+Lấy số byte của file APK chia cho 1.000.000: NBoard 6.373.290 byte, Gboard 92.116.274 byte.
+
+**RAM**
+
+PSS là RAM riêng của app cộng với phần RAM dùng chung được chia đều cho các app cùng dùng. Mỗi lần đo làm đúng các bước sau cho cả hai bàn phím:
+
+1. Tắt hẳn bàn phím bằng `am force-stop`, rồi chọn lại nó làm bàn phím đang dùng.
+2. Mở cùng một trang chat thử và chạm vào ô nhập.
+3. Chạm tự động 21 phím ở cùng vị trí: `hoom nay ddi chowi nh`.
+4. Chờ 12 giây.
+5. Đọc dòng `TOTAL PSS`:
+
+```sh
+adb shell dumpsys meminfo com.nboard.keyboard | grep "TOTAL PSS"
+adb shell dumpsys meminfo com.google.android.inputmethod.latin | grep "TOTAL PSS"
+```
+
+Đo 5 lần, xen kẽ hai bàn phím. Bảng so sánh dùng trung vị, chia cho 1.024 để đổi sang MB.
+
+| Lần đo (KB) | 1 | 2 | 3 | 4 | 5 | Trung vị |
+|---|---:|---:|---:|---:|---:|---:|
+| NBoard | 61.348 | 59.166 | 63.206 | 64.055 | 62.699 | **62.699** |
+| Gboard | 167.087 | 163.786 | 165.434 | 164.532 | 164.315 | **164.532** |
+
+**Phần trăm nhẹ hơn**
+
+Tính bằng `1 − NBoard / Gboard`:
+
+- APK: `1 − 6.373.290 / 92.116.274` = 93%
+- RAM: `1 − 62.699 / 164.532` = 62%
+
+**Độ ổn định (chỉ đo NBoard)**
+
+Chạy 6 đợt liên tiếp, không khởi động lại bàn phím. Mỗi đợt chạm 99 phím, đóng mở bàn phím 5 lần, chờ 10 giây rồi đọc PSS.
+
+| Đợt | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---:|---:|---:|---:|---:|---:|
+| PSS (MB) | 61,5 | 58,6 | 59,9 | 59,8 | 65,2 | 60,1 |
+
+**Giới hạn**
+
+- Đây là số trên emulator, chưa đo trên điện thoại thật. Con số và phần trăm trên máy của bạn có thể khác.
+- Gboard dùng ngôn ngữ mặc định, không phải tiếng Việt. Dung lượng tải từ Google Play có thể khác bản cài sẵn.
+- Gboard có nhiều tính năng mà NBoard không có, ví dụ gõ trượt và nhiều ngôn ngữ hơn.
+- Phép đo chỉ gồm việc gõ chữ, chưa gồm lúc mở bảng emoji, sticker hoặc tách nền ảnh.
 
 </details>
 
