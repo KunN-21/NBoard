@@ -28,7 +28,7 @@ class TelexEngine(
     private val toneStyle: ToneStyle = ToneStyle.OLD,
     private val englishWords: Set<String> = emptySet(),
 ) {
-    private companion object {
+    internal companion object {
         const val TONE_KEYS = "sfrxj"
         const val VOWELS = "aăâeêioôơuưy"
         const val MARKED_VOWELS = "âăêôơư"
@@ -44,12 +44,12 @@ class TelexEngine(
         const val CODA = "(?:ch|ng|nh|[cgmnpt])"
 
         // k only ends place names such as "Đắk Lắk".
-        val SYLLABLE = Regex("$ONSET(?:$NUCLEUS$CODA?|$OPEN_NUCLEUS|ăk)")
-        val CODA_ONLY = Regex("$CODA?")
+        val SYLLABLE = Regex("$ONSET(?:$NUCLEUS$CODA?|$OPEN_NUCLEUS|[aă]k)")
+        val CODA_ONLY = Regex("(?:$CODA|k)?")
         val STOP_CODA = Regex(".*[cptk]|.*ch")
 
         /** Vowels that carry no tone as they are, so "life", "use" and "more" are no Vietnamese words. */
-        val TONELESS = Regex(".*(?:ie|ye|ue|uo|eu|ieu|yeu|uye|uoi|uou|uu)")
+        val TONELESS = Regex(".*(?:ak|ie|ye|ue|uo|eu|ieu|yeu|uye|uoi|uou|uu)")
         val TONELESS_OE = Regex("(?:th|[bcdđgkmnprsv])oe")
 
         /** What each mark key turns the vowels of a word into, wherever in the word the key is typed. */
@@ -72,10 +72,10 @@ class TelexEngine(
          */
         val ENGLISH = setOf(
             "args", "bags", "blogs", "bugs", "dogs", "figs", "logo", "logs", "tags",
-            "ana", "bingo", "bongo", "borrow", "coco", "como", "congo", "dad", "deed", "defend", "dense", "did", "died",
-            "dodo", "donor", "dwarf", "gene", "genre", "ghana", "hawk", "hawks", "honor", "karma", "lama", "mama", "manga",
-            "maya", "meme", "metres", "meters", "momo", "mono", "moscow", "motor", "motors", "nana", "omo", "papa",
-            "pasta", "photo", "photos", "sense", "sorrow", "sweet", "sweep", "swift", "swiss", "sworn", "tense", "theme",
+            "ana", "bingo", "bongo", "borrow", "coco", "como", "congo", "dad", "deed", "defend", "dense", "detest", "did", "didn",
+            "died", "dodo", "donor", "dwarf", "gene", "genre", "ghana", "hawk", "hawks", "honor", "karma", "lama", "mama", "manga",
+            "maya", "meme", "metres", "meters", "momo", "mono", "monsoon", "moscow", "motor", "motors", "nana", "omo",
+            "papa", "pasta", "photo", "photos", "sense", "sorrow", "sweet", "sweep", "swift", "swiss", "sworn", "tense", "theme",
             "tomorrow", "tweet", "two",
         )
 
@@ -125,15 +125,10 @@ class TelexEngine(
                     val length = base.length
                     if (!applyLetter(base, c)) {
                         // The w of "tw" stands for a whole letter, so there are no vowels to go back to.
-                        if (c == 'w' && 'u' !in lower.take(i)) return raw.removeRange(i, i + 1)
+                        if (c == 'w' && lower[i - 1] == 'w' && 'u' !in lower.take(i)) return raw.removeRange(i, i + 1)
                         return undone(raw, i, base.toString(), tone)
                     }
-                    if (base.length == length) {
-                        hasLateMark = hasLateMark || base.last() !in VOWELS || (c == 'd' && length > 1)
-                    } else if (hasLateMark) {
-                        // A mark after the final consonant ends the word, so more letters mean it was none ("dude").
-                        return transformAbbreviation(raw)
-                    }
+                    if (base.length == length && (base.last() !in VOWELS || (c == 'd' && length > 1))) hasLateMark = true
                 }
             }
         }
@@ -143,8 +138,8 @@ class TelexEngine(
         while (!isValidVietnamese(base.substring(0, end)) && end > 1 && base[end - 1] == base[end - 2]) end--
         val word = base.substring(0, end)
         if (!isValidVietnamese(word) || (tone != null && !canCarry(word, tone)) ||
-            // "piece": such a word needs a tone, which may still follow ("vietej").
-            (hasLateMark && tone == null && STOP_CODA.matches(word))
+            // "piece", "dude": such a word needs a tone or another mark, which may still follow ("vietej", "dudoiws").
+            (hasLateMark && tone == null && (STOP_CODA.matches(word) || !canCarry(word, 's')))
         ) return transformAbbreviation(raw)
         return matchCase(raw, placeTone(word, tone) + base.substring(end))
     }

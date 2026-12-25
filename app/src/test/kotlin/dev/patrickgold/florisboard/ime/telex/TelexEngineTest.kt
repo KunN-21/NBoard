@@ -173,5 +173,11 @@ class TelexEngineTest {
     )
 
     @Test
-    fun dakLak() = check("ddawks" to "đắk", "lawks" to "lắk")
+    fun dakLak() = check("ddawks" to "đắk", "lawks" to "lắk", "dakwsd" to "đắk", "lakws" to "lắk", "yaks" to "yaks")
+
+    @Test
+    fun lettersMayFollowALateMark() = check(
+        "dodots" to "đốt", "dodost" to "đốt", "dudoiws" to "đưới", "khonog" to "không", "dudocwj" to "được",
+        "thuonwgf" to "thường", "didn" to "didn", "awkward" to "awkward",
+    )
 }
