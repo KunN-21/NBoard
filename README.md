@@ -124,7 +124,7 @@ Mọi bước đều chạy trên máy. Nếu app không nhận ảnh từ bàn 
 - **Emoji**: tìm bằng tiếng Việt, gợi ý theo từ đang gõ và học emoji bạn hay dùng sau từng từ. Dữ liệu học chỉ nằm trên máy.
 - **Nhập giọng nói**: chạm micro để mở Google Voice Typing hoặc công cụ giọng nói khác trên máy. Công cụ đó xử lý âm thanh, không phải NBoard.
 - **Chủ đề, hàng phím số, chế độ một tay, chế độ ẩn danh**.
-- **Tách bàn phím khi xoay ngang**: xoay ngang máy rồi bật trong **Cài đặt** ngay trên bàn phím.
+- **Tách bàn phím khi xoay ngang**: bật trong **Cài đặt** ngay trên bàn phím.
 
 ### Sao lưu và khôi phục
 

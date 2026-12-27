@@ -430,32 +430,35 @@ fun QuickSettingsPanel() {
                 )
             }
         }
-        Column(
-            modifier = Modifier.fillMaxSize().padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val landscape = LocalConfiguration.current.isOrientationLandscape()
+        val tiles = buildList<@Composable RowScope.() -> Unit> {
+            add {
                 Tile(Icons.AutoMirrored.Outlined.VolumeUp, R.string.nboard__sound, "settings/keyboard/input-feedback", audio) {
                     scope.launch { prefs.inputFeedback.audioEnabled.set(!audio) }
                 }
+            }
+            add {
                 Tile(Icons.Outlined.Vibration, R.string.nboard__vibration, "settings/keyboard/input-feedback", haptic) {
                     scope.launch { prefs.inputFeedback.hapticEnabled.set(!haptic) }
                 }
+            }
+            add {
                 Tile(Icons.Outlined.Dialpad, R.string.nboard__number_row, "settings/keyboard", numberRow) {
                     scope.launch { prefs.keyboard.numberRow.set(!numberRow) }
                 }
-                // Each of these two only works in its own orientation.
-                if (LocalConfiguration.current.isOrientationLandscape()) {
-                    Tile(Icons.Outlined.VerticalSplit, R.string.nboard__split_landscape, "settings/keyboard", split) {
-                        scope.launch { prefs.keyboard.splitLandscape.set(!split) }
-                    }
-                } else {
-                    Tile(Icons.Outlined.PanTool, R.string.nboard__one_handed, "settings/keyboard", oneHanded) {
-                        scope.launch { keyboardManager.toggleOneHandedMode() }
-                    }
+            }
+            add {
+                Tile(Icons.Outlined.VerticalSplit, R.string.nboard__split_landscape, "settings/keyboard", split) {
+                    scope.launch { prefs.keyboard.splitLandscape.set(!split) }
                 }
             }
-            Row(Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // One-handed mode has no effect in landscape.
+            if (!landscape) add {
+                Tile(Icons.Outlined.PanTool, R.string.nboard__one_handed, "settings/keyboard", oneHanded) {
+                    scope.launch { keyboardManager.toggleOneHandedMode() }
+                }
+            }
+            add {
                 Tile(Icons.Outlined.VisibilityOff, R.string.nboard__incognito, "settings/typing", state.isIncognitoMode) {
                     // The app's "always on" and "always off" win over this tile.
                     if (evaluator.evaluateEnabled(TextKeyData.TOGGLE_INCOGNITO_MODE)) {
@@ -464,9 +467,19 @@ fun QuickSettingsPanel() {
                         openSettings("settings/typing")
                     }
                 }
-                Tile(Icons.Outlined.AspectRatio, R.string.nboard__size, "settings/keyboard")
-                Tile(Icons.Outlined.Checkroom, R.string.nboard__theme, "settings/theme")
-                Tile(Icons.Outlined.Tune, R.string.nboard__more, null)
+            }
+            add { Tile(Icons.Outlined.AspectRatio, R.string.nboard__size, "settings/keyboard") }
+            add { Tile(Icons.Outlined.Checkroom, R.string.nboard__theme, "settings/theme") }
+            add { Tile(Icons.Outlined.Tune, R.string.nboard__more, null) }
+        }
+        Column(
+            modifier = Modifier.fillMaxSize().padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            tiles.chunked(if (landscape) 4 else 3).forEach { row ->
+                Row(Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { it() }
+                }
             }
         }
     }
