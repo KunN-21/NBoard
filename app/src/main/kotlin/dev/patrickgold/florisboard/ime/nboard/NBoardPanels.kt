@@ -238,8 +238,6 @@ private fun PanelHeader(title: Int) {
 fun SelectionPanel() {
     val keyboardManager by LocalContext.current.keyboardManager()
     val state by keyboardManager.activeState.collectAsState()
-    val dispatcher = keyboardManager.inputEventDispatcher
-    val colors = nboardPanelColors()
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -248,23 +246,18 @@ fun SelectionPanel() {
         PanelHeader(R.string.nboard__select_text)
         Row(modifier = Modifier.fillMaxSize().padding(start = 8.dp, end = 8.dp, bottom = 8.dp)) {
             @Composable
-            fun RowScope.Arrow(data: KeyData, icon: ImageVector, label: Int) {
-                KeyboardLikeButton(
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    inputEventDispatcher = dispatcher,
-                    keyData = data,
-                    elementName = FlorisImeUi.SmartbarActionKey.elementName,
-                ) {
-                    Icon(icon, stringRes(label), Modifier.size(32.dp), tint = colors.foreground)
-                }
-            }
-            Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                Row(Modifier.weight(1f)) {
+            fun RowScope.Arrow(data: KeyData, icon: ImageVector, label: Int) = PanelButton(stringRes(label), data, icon)
+            Column(
+                modifier = Modifier.weight(1.2f).fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+            ) {
+                val row = Modifier.weight(1f, fill = false).height(72.dp)
+                Row(row, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Spacer(Modifier.weight(1f))
                     Arrow(TextKeyData.ARROW_UP, Icons.Default.KeyboardArrowUp, R.string.quick_action__arrow_up)
                     Spacer(Modifier.weight(1f))
                 }
-                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                Row(row, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Arrow(TextKeyData.ARROW_LEFT, Icons.AutoMirrored.Filled.KeyboardArrowLeft, R.string.quick_action__arrow_left)
                     PanelButton(
                         text = stringRes(R.string.nboard__select),
@@ -273,26 +266,27 @@ fun SelectionPanel() {
                     )
                     Arrow(TextKeyData.ARROW_RIGHT, Icons.AutoMirrored.Filled.KeyboardArrowRight, R.string.quick_action__arrow_right)
                 }
-                Row(Modifier.weight(1f)) {
+                Row(row, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Arrow(TextKeyData.MOVE_START_OF_LINE, Icons.Default.FirstPage, R.string.nboard__line_start)
                     Arrow(TextKeyData.ARROW_DOWN, Icons.Default.KeyboardArrowDown, R.string.quick_action__arrow_down)
                     Arrow(TextKeyData.MOVE_END_OF_LINE, Icons.Default.LastPage, R.string.nboard__line_end)
                 }
             }
-            Spacer(Modifier.size(16.dp))
+            Spacer(Modifier.width(16.dp))
             Column(
                 modifier = Modifier.weight(1f).fillMaxHeight(),
                 verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
             ) {
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val row = Modifier.weight(1f, fill = false).height(72.dp)
+                Row(row, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PanelButton(stringRes(R.string.nboard__select_all), TextKeyData.CLIPBOARD_SELECT_ALL)
                     PanelButton(stringRes(R.string.nboard__delete), TextKeyData.DELETE, Icons.AutoMirrored.Outlined.Backspace)
                 }
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(row, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PanelButton(stringRes(R.string.nboard__copy), TextKeyData.CLIPBOARD_COPY)
                     PanelButton(stringRes(R.string.nboard__cut), TextKeyData.CLIPBOARD_CUT)
                 }
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(row, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PanelButton(stringRes(R.string.nboard__paste), TextKeyData.CLIPBOARD_PASTE)
                     PanelButton(
                         stringRes(R.string.nboard__enter),
