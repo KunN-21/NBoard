@@ -34,7 +34,67 @@ class TextKeyboard(
     val keyCount: Int
         get() = arrangement.sumOf { it.size }
 
+    internal var gapStart = 0f
+        private set
+    internal var gapEnd = 0f
+        private set
+
+    // Keep one logical Space for long presses and swipes, even when drawn in two halves.
+    internal fun adaptRows(width: Float, gap: Float, sideScale: Float) {
+        gapStart = (width - gap) / 2f
+        gapEnd = gapStart + gap
+        growSpaceRow()
+        for (row in arrangement) {
+            val space = row.singleOrNull { it.flayGrow > 0f }
+            if (space == null && gap == 0f) continue
+            // Slightly right of the middle, so a key in the center (g, v) goes to the left hand.
+            val seam = if (space != null) width / 2f else row.asSequence()
+                .filter { it.flayWidthFactor > 0f && it.touchBounds.right < width }
+                .minByOrNull { abs(it.touchBounds.right - width * 0.51f) }?.touchBounds?.right ?: continue
+            fun project(x: Float): Float = when {
+                space != null && x < seam -> x * sideScale
+                space != null -> width - (width - x) * sideScale
+                x <= seam -> x * gapStart / seam
+                else -> width - (width - x) * gapStart / (width - seam)
+            }
+            for (key in row) {
+                if (key.flayWidthFactor <= 0f) continue
+                val touch = key.touchBounds
+                val visible = key.visibleBounds
+                val leftInset = visible.left - touch.left
+                val rightInset = touch.right - visible.right
+                touch.left = if (space == null && touch.left == seam) gapEnd else project(touch.left)
+                touch.right = project(touch.right)
+                visible.left = touch.left + leftInset * sideScale
+                visible.right = touch.right - rightInset * sideScale
+            }
+        }
+    }
+
+    /** The row with Space gets taller and the rows above give up the height, so the keyboard keeps its size. */
+    private fun growSpaceRow() {
+        val spaceRow = arrangement.lastOrNull()?.takeIf { row -> row.any { it.flayGrow > 0f } } ?: return
+        val space = spaceRow.first { it.flayGrow > 0f }
+        val oldTop = space.touchBounds.top
+        if (oldTop <= 0f) return
+        val rowHeight = arrangement.first().first { it.flayWidthFactor > 0f }.touchBounds.height
+        val newTop = oldTop - rowHeight * 0.15f
+        val scale = newTop / oldTop
+        for (key in keys()) {
+            if (key.flayWidthFactor <= 0f) continue
+            for (bounds in listOf(key.touchBounds, key.visibleBounds)) {
+                if (key in spaceRow) {
+                    bounds.top += newTop - oldTop
+                } else {
+                    bounds.top *= scale
+                    bounds.bottom *= scale
+                }
+            }
+        }
+    }
+
     override fun getKeyForPos(pointerX: Float, pointerY: Float): TextKey? {
+        if (pointerX > gapStart && pointerX < gapEnd) return null
         for (key in keys()) {
             if (key.touchBounds.contains(pointerX, pointerY)) {
                 return key
@@ -55,6 +115,8 @@ class TextKeyboard(
         desiredKey: Key,
         extendTouchBoundariesDownwards: Boolean,
     ) {
+        gapStart = 0f
+        gapEnd = 0f
         if (arrangement.isEmpty()) return
 
         val desiredTouchBounds = desiredKey.touchBounds

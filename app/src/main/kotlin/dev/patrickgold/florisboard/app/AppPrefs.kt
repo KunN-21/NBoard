@@ -545,6 +545,10 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "keyboard__one_handed_mode_scale_factor",
             default = 87,
         )
+        val splitLandscape = boolean(
+            key = "keyboard__split_landscape",
+            default = false,
+        )
         val landscapeInputUiMode = enum(
             key = "keyboard__landscape_input_ui_mode",
             default = LandscapeInputUiMode.NEVER_SHOW,

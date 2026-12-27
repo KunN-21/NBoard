@@ -115,6 +115,10 @@ fun KeyboardScreen() = FlorisScreen {
                 stepIncrement = 1,
                 enabledIf = { prefs.keyboard.oneHandedModeEnabled.isTrue() },
             )
+            SwitchPreference(
+                prefs.keyboard.splitLandscape,
+                title = stringRes(R.string.nboard__split_landscape),
+            )
             ListPreference(
                 prefs.keyboard.landscapeInputUiMode,
                 title = stringRes(R.string.pref__keyboard__landscape_input_ui_mode__label),

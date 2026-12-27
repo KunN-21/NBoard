@@ -148,10 +148,7 @@ internal fun NBoardPanelEmpty(
 
 /** Toolbar shown above the letter keyboard. */
 @Composable
-fun NBoardToolbar(
-    showSuggestions: Boolean = false,
-    onShowSuggestions: () -> Unit = {},
-) {
+fun NBoardToolbar() {
     val keyboardManager by LocalContext.current.keyboardManager()
     val dispatcher = keyboardManager.inputEventDispatcher
     val colors = nboardPanelColors()
@@ -173,9 +170,6 @@ fun NBoardToolbar(
             ) {
                 Icon(icon, contentDescription = stringRes(label), tint = colors.foreground)
             }
-        }
-        if (showSuggestions) {
-            Tool(Icons.AutoMirrored.Filled.ArrowBack, R.string.nboard__suggestions, onShowSuggestions)
         }
         Tool(Icons.Outlined.Mic, R.string.nboard__voice) { dispatcher.sendDownUp(TextKeyData.VOICE_INPUT) }
         Tool(Icons.Outlined.Checkroom, R.string.nboard__theme) { openSettings("settings/theme") }
@@ -360,6 +354,7 @@ fun QuickSettingsPanel() {
     val audio by prefs.inputFeedback.audioEnabled.observeAsState()
     val haptic by prefs.inputFeedback.hapticEnabled.observeAsState()
     val numberRow by prefs.keyboard.numberRow.observeAsState()
+    val split by prefs.keyboard.splitLandscape.observeAsState()
     val oneHanded by prefs.keyboard.oneHandedModeEnabled.observeAsState()
     val colors = nboardPanelColors()
     Column(
@@ -367,7 +362,27 @@ fun QuickSettingsPanel() {
             .fillMaxWidth()
             .height(FlorisImeSizing.imeUiHeight()),
     ) {
-        PanelHeader(R.string.nboard__settings)
+        Row(Modifier.fillMaxWidth().height(FlorisImeSizing.smartbarHeight), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringRes(R.string.nboard__settings), Modifier.padding(start = 12.dp), color = colors.foreground, fontSize = 17.sp)
+            Spacer(Modifier.weight(1f))
+            Row(
+                Modifier.fillMaxHeight().toggleable(split, role = Role.Switch) {
+                    scope.launch { prefs.keyboard.splitLandscape.set(it) }
+                }.padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringRes(R.string.nboard__split_landscape), color = colors.foreground, fontSize = 13.sp)
+                Box(Modifier.padding(start = 6.dp).size(32.dp, 18.dp).clip(PanelShape)
+                    .background(if (split) colors.accent else colors.muted),
+                    contentAlignment = if (split) Alignment.CenterEnd else Alignment.CenterStart) {
+                    Box(Modifier.padding(2.dp).size(14.dp).clip(PanelShape).background(colors.onAccent))
+                }
+            }
+            Box(Modifier.width(48.dp).fillMaxHeight().clickable { keyboardManager.activeState.imeUiMode = ImeUiMode.TEXT },
+                contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.Keyboard, stringRes(R.string.clip__back_to_text_input), tint = colors.foreground)
+            }
+        }
         /** [active] is the state of a toggle; null marks a tile that opens another screen. */
         @Composable
         fun RowScope.Tile(icon: ImageVector, label: Int, active: Boolean? = null, onClick: () -> Unit) {

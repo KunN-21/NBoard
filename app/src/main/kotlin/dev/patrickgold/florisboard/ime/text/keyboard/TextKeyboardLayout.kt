@@ -219,9 +219,17 @@ fun TextKeyboardLayout(
         val keyMarginV = keySpacingV * landscapeGapFactor
         val keyboardRowBaseHeight = FlorisImeSizing.keyboardRowBaseHeight
 
+        val split by prefs.keyboard.splitLandscape.observeAsState()
+        val adaptive = keyboard.mode == KeyboardMode.CHARACTERS || keyboard.mode == KeyboardMode.SYMBOLS ||
+            keyboard.mode == KeyboardMode.SYMBOLS2
+        val gap = if (adaptive && split && configuration.isOrientationLandscape()) {
+            (keyboardWidth - 540.dp.toPx()).coerceIn(0f, keyboardWidth * 0.32f)
+        } else 0f
+        val sideScale = (1f - gap / keyboardWidth.coerceAtLeast(1f)) *
+            (400.dp.toPx() / keyboardWidth.coerceAtLeast(1f)).coerceIn(0.76f, 0.94f)
         val desiredKey = remember(
             keyboard, keyboardWidth, keyboardHeight, keyMarginH, keyMarginV,
-            keyboardRowBaseHeight, evaluator
+            keyboardRowBaseHeight, evaluator, gap, sideScale
         ) {
             TextKey(data = TextKeyData.UNSPECIFIED).also { desiredKey ->
                 desiredKey.touchBounds.apply {
@@ -239,6 +247,7 @@ fun TextKeyboardLayout(
                 }
                 desiredKey.visibleBounds.applyFrom(desiredKey.touchBounds).deflateBy(keyMarginH, keyMarginV)
                 keyboard.layout(keyboardWidth, keyboardHeight, desiredKey, true)
+                if (adaptive) keyboard.adaptRows(keyboardWidth, gap, sideScale)
             }
         }
 
@@ -292,10 +301,15 @@ fun TextKeyboardLayout(
         controller.popupUiController = popupUiController
         val debugShowTouchBoundaries by prefs.devtools.showKeyTouchBoundaries.observeAsState()
         for (textKey in keyboard.keys()) {
-            TextKeyButton(
-                textKey, evaluator, desiredKey,
-                debugShowTouchBoundaries,
-            )
+            val bounds = textKey.visibleBounds
+            if (gap > 0f && bounds.left < keyboard.gapStart && bounds.right > keyboard.gapEnd) {
+                val leftHalf = FlorisRect.from(bounds).apply { right = keyboard.gapStart }
+                val rightHalf = FlorisRect.from(bounds).apply { left = keyboard.gapEnd }
+                TextKeyButton(textKey, evaluator, desiredKey, debugShowTouchBoundaries, leftHalf)
+                TextKeyButton(textKey, evaluator, desiredKey, false, rightHalf)
+            } else {
+                TextKeyButton(textKey, evaluator, desiredKey, debugShowTouchBoundaries)
+            }
         }
 
         popupUiController.RenderPopups()
@@ -309,6 +323,7 @@ private fun TextKeyButton(
     evaluator: ComputingEvaluator,
     desiredKey: TextKey,
     debugShowTouchBoundaries: Boolean,
+    bounds: FlorisRect = key.visibleBounds,
 ) = with(LocalDensity.current) {
     val attributes = mapOf(
         FlorisImeUi.Attr.Code to key.computedData.code,
@@ -321,7 +336,7 @@ private fun TextKeyButton(
         else -> SnyggSelector.NONE
     }
     val size = remember(key, desiredKey) {
-        key.visibleBounds.size.toDpSize()
+        bounds.size.toDpSize()
     }
     SnyggBox(
         FlorisImeUi.Key.elementName,
@@ -329,7 +344,7 @@ private fun TextKeyButton(
         selector = selector,
         modifier = Modifier
             .requiredSize(size)
-            .absoluteOffset { key.visibleBounds.topLeft.toIntOffset() },
+            .absoluteOffset { bounds.topLeft.toIntOffset() },
     ) {
         val isTelPadKey = key.computedData.type == KeyType.NUMERIC && evaluator.keyboard.mode == KeyboardMode.PHONE
         key.label?.let { label ->

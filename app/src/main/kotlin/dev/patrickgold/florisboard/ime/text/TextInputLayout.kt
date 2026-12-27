@@ -107,7 +107,7 @@ fun TextInputLayout(
             val hasClip = !hasSuggestions && candidates.any { it is ClipboardSuggestionCandidate }
             var showToolbar by remember { mutableStateOf(false) }
             LaunchedEffect(textBeforeCursor) {
-                if (!hasSuggestions) showToolbar = false
+                showToolbar = false
             }
             var showAllSuggestions by remember { mutableStateOf(false) }
             when {
@@ -127,10 +127,7 @@ fun TextInputLayout(
                     showAll = showAllSuggestions,
                     onShowAllChange = { showAllSuggestions = it },
                 )
-                else -> dev.patrickgold.florisboard.ime.nboard.NBoardToolbar(
-                    showSuggestions = hasSuggestions || hasAutofill || hasClip,
-                    onShowSuggestions = { showToolbar = false },
-                )
+                else -> dev.patrickgold.florisboard.ime.nboard.NBoardToolbar()
             }
             if (state.isActionsOverflowVisible) {
                 QuickActionsOverflowPanel()

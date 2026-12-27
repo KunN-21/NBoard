@@ -1178,6 +1178,7 @@
     <string name="nboard__vibration">Vibration</string>
     <string name="nboard__number_row">Number row</string>
     <string name="nboard__size">Size</string>
+    <string name="nboard__split_landscape">Split in landscape</string>
     <string name="nboard__one_handed">One-handed</string>
     <string name="nboard__incognito">Incognito</string>
     <string name="nboard__more">More</string>
@@ -1201,7 +1202,6 @@
     <string name="nboard__shortcut_invalid">Letters only, no spaces or digits.</string>
     <string name="nboard__shortcut_exists">This shortcut already exists.</string>
     <string name="nboard__save">Save</string>
-    <string name="nboard__suggestions">Suggestions</string>
     <string name="nboard__emoji_search">Search emoji</string>
     <string name="nboard__emoji_search_empty">No emoji found</string>
     <string name="pref__keyboard__telex_tone_style__label">Telex tone placement</string>

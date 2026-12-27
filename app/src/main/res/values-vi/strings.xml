@@ -37,7 +37,6 @@
     <string name="nboard__shortcut_exists">Gõ tắt này đã có.</string>
     <string name="nboard__save">Lưu</string>
     <string name="nboard__delete">Xóa</string>
-    <string name="nboard__suggestions">Gợi ý</string>
     <string name="nboard__emoji_search">Tìm emoji</string>
     <string name="nboard__emoji_search_empty">Không tìm thấy emoji</string>
     <string name="pref__keyboard__telex_tone_style__label">Kiểu đặt dấu Telex</string>
@@ -75,6 +74,7 @@
     <string name="nboard__vibration">Rung</string>
     <string name="nboard__number_row">Phím số</string>
     <string name="nboard__size">Kích cỡ</string>
+    <string name="nboard__split_landscape">Tách khi xoay ngang</string>
     <string name="nboard__one_handed">Một tay</string>
     <string name="nboard__incognito">Ẩn danh</string>
     <string name="nboard__more">Thêm</string>
