@@ -361,7 +361,9 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
                     activeState.isManualSelectionModeStart = true
                     activeState.isManualSelectionModeEnd = false
                 }
+                // Compose fields only know Alt + arrow, Chrome only Ctrl + Home/End; both end at the same place.
                 sendDownUpKeyEvent(KeyEvent.KEYCODE_DPAD_UP, meta(alt = true, shift = isShiftPressed), count)
+                sendDownUpKeyEvent(KeyEvent.KEYCODE_MOVE_HOME, meta(ctrl = true, shift = isShiftPressed), count)
             }
             KeyCode.MOVE_END_OF_PAGE -> {
                 if (!selection.isSelectionMode && activeState.isManualSelectionMode) {
@@ -369,6 +371,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
                     activeState.isManualSelectionModeEnd = true
                 }
                 sendDownUpKeyEvent(KeyEvent.KEYCODE_DPAD_DOWN, meta(alt = true, shift = isShiftPressed), count)
+                sendDownUpKeyEvent(KeyEvent.KEYCODE_MOVE_END, meta(ctrl = true, shift = isShiftPressed), count)
             }
             KeyCode.MOVE_START_OF_LINE -> {
                 if (!selection.isSelectionMode && activeState.isManualSelectionMode) {
