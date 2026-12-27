@@ -599,8 +599,8 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
      * Handles a [KeyCode.TOGGLE_INCOGNITO_MODE] event.
      */
     private suspend fun handleToggleIncognitoMode() {
-        prefs.suggestion.forceIncognitoModeFromDynamic.set(!prefs.suggestion.forceIncognitoModeFromDynamic.get())
         val newState = !activeState.isIncognitoMode
+        prefs.suggestion.forceIncognitoModeFromDynamic.set(newState)
         activeState.isIncognitoMode = newState
         lastToastReference.get()?.cancel()
         lastToastReference = WeakReference(

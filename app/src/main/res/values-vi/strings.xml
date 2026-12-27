@@ -74,6 +74,9 @@
     <string name="nboard__vibration">Rung</string>
     <string name="nboard__number_row">Phím số</string>
     <string name="nboard__size">Kích cỡ</string>
+    <string name="nboard__hold_for_app_settings">Nhấn giữ một ô để mở trong ứng dụng</string>
+    <string name="pref__suggestion__incognito_now__label">Bật ẩn danh</string>
+    <string name="pref__suggestion__incognito_now__summary">Cùng công tắc với ô Ẩn danh trên bàn phím</string>
     <string name="nboard__split_landscape">Tách khi xoay ngang</string>
     <string name="nboard__one_handed">Một tay</string>
     <string name="nboard__incognito">Ẩn danh</string>

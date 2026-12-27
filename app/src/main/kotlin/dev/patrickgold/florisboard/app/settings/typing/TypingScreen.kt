@@ -107,6 +107,12 @@ fun TypingScreen() = FlorisScreen {
                 title = stringRes(R.string.pref__suggestion__incognito_mode__label),
                 entries = enumDisplayEntriesOf(IncognitoMode::class),
             )
+            SwitchPreference(
+                prefs.suggestion.forceIncognitoModeFromDynamic,
+                title = stringRes(R.string.pref__suggestion__incognito_now__label),
+                summary = stringRes(R.string.pref__suggestion__incognito_now__summary),
+                visibleIf = { prefs.suggestion.incognitoMode isEqualTo IncognitoMode.DYNAMIC_ON_OFF },
+            )
             Preference(
                 icon = Icons.Default.Delete,
                 title = stringRes(R.string.pref__suggestion__delete_learned__label),

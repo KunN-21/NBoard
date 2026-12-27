@@ -764,7 +764,6 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "suggestion__incognito_mode",
             default = IncognitoMode.DYNAMIC_ON_OFF,
         )
-        // Internal pref
         val forceIncognitoModeFromDynamic = boolean(
             key = "suggestion__force_incognito_mode_from_dynamic",
             default = false,

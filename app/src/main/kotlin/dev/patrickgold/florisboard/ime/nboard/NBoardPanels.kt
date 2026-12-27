@@ -18,6 +18,7 @@ package dev.patrickgold.florisboard.ime.nboard
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,7 +33,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -51,10 +51,12 @@ import androidx.compose.material.icons.outlined.Checkroom
 import androidx.compose.material.icons.outlined.Dialpad
 import androidx.compose.material.icons.outlined.Keyboard
 import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.PanTool
 import androidx.compose.material.icons.outlined.SentimentSatisfied
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.VerticalSplit
 import androidx.compose.material.icons.outlined.Vibration
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
@@ -69,8 +71,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -88,6 +94,7 @@ import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
 import dev.patrickgold.florisboard.keyboardManager
 import dev.patrickgold.jetpref.datastore.model.observeAsState
 import kotlinx.coroutines.launch
+import org.florisboard.lib.android.isOrientationLandscape
 import org.florisboard.lib.compose.stringRes
 import org.florisboard.lib.snygg.ui.SnyggButton
 import org.florisboard.lib.snygg.ui.SnyggColumn
@@ -354,6 +361,7 @@ fun QuickSettingsPanel() {
     val audio by prefs.inputFeedback.audioEnabled.observeAsState()
     val haptic by prefs.inputFeedback.hapticEnabled.observeAsState()
     val numberRow by prefs.keyboard.numberRow.observeAsState()
+    val evaluator by keyboardManager.activeEvaluator.collectAsState()
     val split by prefs.keyboard.splitLandscape.observeAsState()
     val oneHanded by prefs.keyboard.oneHandedModeEnabled.observeAsState()
     val colors = nboardPanelColors()
@@ -364,51 +372,59 @@ fun QuickSettingsPanel() {
     ) {
         Row(Modifier.fillMaxWidth().height(FlorisImeSizing.smartbarHeight), verticalAlignment = Alignment.CenterVertically) {
             Text(stringRes(R.string.nboard__settings), Modifier.padding(start = 12.dp), color = colors.foreground, fontSize = 17.sp)
-            Spacer(Modifier.weight(1f))
-            Row(
-                Modifier.fillMaxHeight().toggleable(split, role = Role.Switch) {
-                    scope.launch { prefs.keyboard.splitLandscape.set(it) }
-                }.padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(stringRes(R.string.nboard__split_landscape), color = colors.foreground, fontSize = 13.sp)
-                Box(Modifier.padding(start = 6.dp).size(32.dp, 18.dp).clip(PanelShape)
-                    .background(if (split) colors.accent else colors.muted),
-                    contentAlignment = if (split) Alignment.CenterEnd else Alignment.CenterStart) {
-                    Box(Modifier.padding(2.dp).size(14.dp).clip(PanelShape).background(colors.onAccent))
-                }
-            }
+            Text(
+                stringRes(R.string.nboard__hold_for_app_settings),
+                Modifier.weight(1f).padding(horizontal = 12.dp),
+                color = colors.muted, fontSize = 12.sp, textAlign = TextAlign.End,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
             Box(Modifier.width(48.dp).fillMaxHeight().clickable { keyboardManager.activeState.imeUiMode = ImeUiMode.TEXT },
                 contentAlignment = Alignment.Center) {
                 Icon(Icons.Outlined.Keyboard, stringRes(R.string.clip__back_to_text_input), tint = colors.foreground)
             }
         }
-        /** [active] is the state of a toggle; null marks a tile that opens another screen. */
+        /**
+         * [active] is the state of a toggle; null marks a tile that only opens another screen. Holding a tile opens
+         * [settings], the page in the app that has the same setting.
+         */
         @Composable
-        fun RowScope.Tile(icon: ImageVector, label: Int, active: Boolean? = null, onClick: () -> Unit) {
-            val content = if (active == true) colors.onAccent else colors.foreground
+        fun RowScope.Tile(
+            icon: ImageVector,
+            label: Int,
+            settings: String?,
+            active: Boolean? = null,
+            onClick: () -> Unit = { FlorisImeService.launchSettings(settings) },
+        ) {
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxHeight()
                     .clip(PanelShape)
-                    .background(if (active == true) colors.accent else colors.tile)
-                    .then(
-                        if (active != null) {
-                            Modifier.toggleable(value = active, role = Role.Switch, onValueChange = { onClick() })
-                        } else {
-                            Modifier.clickable(role = Role.Button, onClick = onClick)
-                        }
-                    ),
+                    .combinedClickable(
+                        role = if (active != null) Role.Switch else Role.Button,
+                        onLongClickLabel = stringRes(R.string.nboard__settings),
+                        onLongClick = { FlorisImeService.launchSettings(settings) },
+                        onClick = onClick,
+                    )
+                    .semantics { if (active != null) toggleableState = ToggleableState(active) },
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
             ) {
-                Icon(icon, contentDescription = null, tint = content)
+                Box(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .fillMaxWidth()
+                        .height(64.dp)
+                        .clip(PanelShape)
+                        .background(if (active == true) colors.accent else colors.tile),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(icon, contentDescription = null, tint = if (active == true) colors.onAccent else colors.foreground)
+                }
                 Text(
                     stringRes(label),
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                    color = content,
-                    fontSize = 13.sp,
+                    modifier = Modifier.padding(vertical = 4.dp),
+                    color = colors.foreground,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -418,33 +434,39 @@ fun QuickSettingsPanel() {
             modifier = Modifier.fillMaxSize().padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Tile(Icons.AutoMirrored.Outlined.VolumeUp, R.string.nboard__sound, audio) {
+            Row(Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Tile(Icons.AutoMirrored.Outlined.VolumeUp, R.string.nboard__sound, "settings/keyboard/input-feedback", audio) {
                     scope.launch { prefs.inputFeedback.audioEnabled.set(!audio) }
                 }
-                Tile(Icons.Outlined.Vibration, R.string.nboard__vibration, haptic) {
+                Tile(Icons.Outlined.Vibration, R.string.nboard__vibration, "settings/keyboard/input-feedback", haptic) {
                     scope.launch { prefs.inputFeedback.hapticEnabled.set(!haptic) }
                 }
-                Tile(Icons.Outlined.Dialpad, R.string.nboard__number_row, numberRow) {
+                Tile(Icons.Outlined.Dialpad, R.string.nboard__number_row, "settings/keyboard", numberRow) {
                     scope.launch { prefs.keyboard.numberRow.set(!numberRow) }
                 }
-                Tile(Icons.Outlined.Keyboard, R.string.nboard__one_handed, oneHanded) {
-                    scope.launch { keyboardManager.toggleOneHandedMode() }
+                // Each of these two only works in its own orientation.
+                if (LocalConfiguration.current.isOrientationLandscape()) {
+                    Tile(Icons.Outlined.VerticalSplit, R.string.nboard__split_landscape, "settings/keyboard", split) {
+                        scope.launch { prefs.keyboard.splitLandscape.set(!split) }
+                    }
+                } else {
+                    Tile(Icons.Outlined.PanTool, R.string.nboard__one_handed, "settings/keyboard", oneHanded) {
+                        scope.launch { keyboardManager.toggleOneHandedMode() }
+                    }
                 }
             }
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Tile(Icons.Outlined.VisibilityOff, R.string.nboard__incognito, state.isIncognitoMode) {
-                    keyboardManager.inputEventDispatcher.sendDownUp(TextKeyData.TOGGLE_INCOGNITO_MODE)
+            Row(Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Tile(Icons.Outlined.VisibilityOff, R.string.nboard__incognito, "settings/typing", state.isIncognitoMode) {
+                    // The app's "always on" and "always off" win over this tile.
+                    if (evaluator.evaluateEnabled(TextKeyData.TOGGLE_INCOGNITO_MODE)) {
+                        keyboardManager.inputEventDispatcher.sendDownUp(TextKeyData.TOGGLE_INCOGNITO_MODE)
+                    } else {
+                        openSettings("settings/typing")
+                    }
                 }
-                Tile(Icons.Outlined.AspectRatio, R.string.nboard__size) {
-                    openSettings("settings/keyboard")
-                }
-                Tile(Icons.Outlined.Checkroom, R.string.nboard__theme) {
-                    openSettings("settings/theme")
-                }
-                Tile(Icons.Outlined.Tune, R.string.nboard__more) {
-                    FlorisImeService.launchSettings()
-                }
+                Tile(Icons.Outlined.AspectRatio, R.string.nboard__size, "settings/keyboard")
+                Tile(Icons.Outlined.Checkroom, R.string.nboard__theme, "settings/theme")
+                Tile(Icons.Outlined.Tune, R.string.nboard__more, null)
             }
         }
     }
