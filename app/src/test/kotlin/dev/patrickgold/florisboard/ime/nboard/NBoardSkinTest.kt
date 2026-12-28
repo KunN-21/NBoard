@@ -16,11 +16,23 @@
 
 package dev.patrickgold.florisboard.ime.nboard
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.patrickgold.florisboard.ime.text.key.KeyCode
+import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import org.florisboard.lib.snygg.SnyggElementRule
+import org.florisboard.lib.snygg.SnyggSinglePropertySet
+import org.florisboard.lib.snygg.SnyggStylesheet
+import org.florisboard.lib.snygg.value.SnyggRoundedCornerDpShapeValue
+import org.florisboard.lib.snygg.value.SnyggSpSizeValue
+import org.florisboard.lib.snygg.value.SnyggStaticColorValue
+import androidx.compose.ui.graphics.Color
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class NBoardSkinTest {
@@ -51,5 +63,68 @@ class NBoardSkinTest {
         )
         val decoded = Json.decodeFromString<NBoardSkin>(Json.encodeToString(original))
         assertEquals(original, decoded)
+    }
+
+    @Test
+    fun applyToPreservesBaseFontSizesAndShapes() {
+        val base = SnyggStylesheet.v2 {
+            FlorisImeUi.Key.elementName {
+                background = SnyggStaticColorValue(Color.White)
+                foreground = SnyggStaticColorValue(Color.Black)
+                fontSize = fontSize(22.sp)
+                shape = roundedCorner(8.dp, 8.dp, 8.dp, 8.dp)
+                shadowElevation = size(2.dp)
+            }
+            FlorisImeUi.Key.elementName(FlorisImeUi.Attr.Code to listOf(KeyCode.SPACE)) {
+                background = SnyggStaticColorValue(Color.White)
+                foreground = SnyggStaticColorValue(Color.Gray)
+                fontSize = fontSize(12.sp)
+            }
+            FlorisImeUi.Smartbar.elementName {
+                fontSize = fontSize(18.sp)
+            }
+            FlorisImeUi.SmartbarCandidateWord.elementName {
+                background = SnyggStaticColorValue(Color.Transparent)
+                foreground = SnyggStaticColorValue(Color.Black)
+                fontSize = fontSize(14.sp)
+            }
+            FlorisImeUi.KeyHint.elementName {
+                background = SnyggStaticColorValue(Color.Transparent)
+                foreground = SnyggStaticColorValue(Color.Gray)
+                fontSize = fontSize(12.sp)
+            }
+        }
+        val skin = NBoardSkin.Presets.first()
+        val styled = skin.applyTo(base)
+
+        val keyRule = SnyggElementRule(elementName = FlorisImeUi.Key.elementName)
+        val keyProps = styled.rules[keyRule] as? SnyggSinglePropertySet
+        assertNotNull(keyProps)
+        assertEquals(SnyggSpSizeValue(22.sp), keyProps.fontSize)
+        assertEquals(SnyggRoundedCornerDpShapeValue(8.dp, 8.dp, 8.dp, 8.dp), keyProps.shape)
+        assertEquals(0.dp, (keyProps.shadowElevation as? org.florisboard.lib.snygg.value.SnyggDpSizeValue)?.dp)
+
+        val spaceProps = styled.rules.entries.firstOrNull { (rule, _) ->
+            rule is SnyggElementRule &&
+                rule.elementName == FlorisImeUi.Key.elementName &&
+                rule.attributes.toString().contains("32")
+        }?.value as? SnyggSinglePropertySet
+        assertNotNull(spaceProps)
+        assertEquals(SnyggSpSizeValue(12.sp), spaceProps.fontSize)
+
+        val smartbarRule = SnyggElementRule(elementName = FlorisImeUi.Smartbar.elementName)
+        val smartbarProps = styled.rules[smartbarRule] as? SnyggSinglePropertySet
+        assertNotNull(smartbarProps)
+        assertEquals(SnyggSpSizeValue(18.sp), smartbarProps.fontSize)
+
+        val candidateRule = SnyggElementRule(elementName = FlorisImeUi.SmartbarCandidateWord.elementName)
+        val candidateProps = styled.rules[candidateRule] as? SnyggSinglePropertySet
+        assertNotNull(candidateProps)
+        assertEquals(SnyggSpSizeValue(14.sp), candidateProps.fontSize)
+
+        val hintRule = SnyggElementRule(elementName = FlorisImeUi.KeyHint.elementName)
+        val hintProps = styled.rules[hintRule] as? SnyggSinglePropertySet
+        assertNotNull(hintProps)
+        assertEquals(SnyggSpSizeValue(12.sp), hintProps.fontSize)
     }
 }

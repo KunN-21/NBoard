@@ -129,18 +129,30 @@ data class NBoardSkin(
     /**
      * Returns a copy of [base] with transparent window/smartbar surfaces so the skin background shows
      * through, plus tuned key opacity, optional key borders, and legible label colors.
+     * Merges into existing rules so base font sizes, shapes, paddings, and text options are preserved.
      */
     fun applyTo(base: SnyggStylesheet): SnyggStylesheet {
         val lightText = useLightText()
         val fg = if (lightText) Color.White else Color(0xFF111827)
         val fgMuted = if (lightText) Color(0xCCFFFFFF) else Color(0xB3111827)
-        val keyBase = if (lightText) Color.White else Color.Black
         val keyAlpha = keyOpacity.coerceIn(0f, 1f)
-        val keyBg = keyBase.copy(alpha = keyAlpha * if (lightText) 0.45f else 0.25f)
-        val keyBgPressed = keyBase.copy(alpha = (keyAlpha * 0.45f + 0.22f).coerceAtMost(0.75f))
-        val modBg = keyBase.copy(alpha = (keyAlpha * if (lightText) 0.30f else 0.16f).coerceAtMost(0.55f))
-        val modBgPressed = keyBase.copy(alpha = (keyAlpha * 0.30f + 0.25f).coerceAtMost(0.75f))
-        val borderCol = if (lightText) Color(0x55FFFFFF) else Color(0x33000000)
+        val keyBg = Color.White.copy(alpha = keyAlpha * if (lightText) 0.45f else 0.78f)
+        val keyBgPressed = if (lightText) {
+            Color.White.copy(alpha = (keyAlpha * 0.45f + 0.22f).coerceAtMost(0.75f))
+        } else {
+            Color.Black.copy(alpha = 0.14f)
+        }
+        val modBg = if (lightText) {
+            Color.White.copy(alpha = (keyAlpha * 0.30f).coerceAtMost(0.55f))
+        } else {
+            Color.Black.copy(alpha = (keyAlpha * 0.16f).coerceAtMost(0.22f))
+        }
+        val modBgPressed = if (lightText) {
+            Color.White.copy(alpha = (keyAlpha * 0.30f + 0.25f).coerceAtMost(0.75f))
+        } else {
+            Color.Black.copy(alpha = 0.24f)
+        }
+        val borderCol = if (lightText) Color(0x55FFFFFF) else Color(0x28000000)
 
         fun SnyggStylesheetEditor.styleKey(
             vararg attrs: Pair<String, List<Any>>,
@@ -148,10 +160,10 @@ data class NBoardSkin(
             bg: Color,
             labelColor: Color = fg,
         ) {
-            val rule = FlorisImeUi.Key.elementName
-            rule(*attrs, selector = selector) {
+            merge(FlorisImeUi.Key.elementName, *attrs, selector = selector) {
                 background = SnyggStaticColorValue(bg)
                 foreground = SnyggStaticColorValue(labelColor)
+                shadowElevation = size(0.dp)
                 if (keyBorders) {
                     borderWidth = size(0.75.dp)
                     borderColor = SnyggStaticColorValue(borderCol)
@@ -173,26 +185,26 @@ data class NBoardSkin(
         )
 
         return base.edit().apply {
-            FlorisImeUi.Window.elementName {
+            merge(FlorisImeUi.Window.elementName) {
                 background = SnyggStaticColorValue(Color.Transparent)
                 foreground = SnyggStaticColorValue(fg)
             }
-            FlorisImeUi.Smartbar.elementName {
+            merge(FlorisImeUi.Smartbar.elementName) {
                 background = SnyggStaticColorValue(Color.Transparent)
             }
-            FlorisImeUi.SmartbarActionKey.elementName {
-                background = SnyggStaticColorValue(Color.Transparent)
-                foreground = SnyggStaticColorValue(fg)
-            }
-            FlorisImeUi.SmartbarCandidateWord.elementName {
+            merge(FlorisImeUi.SmartbarActionKey.elementName) {
                 background = SnyggStaticColorValue(Color.Transparent)
                 foreground = SnyggStaticColorValue(fg)
             }
-            FlorisImeUi.SmartbarCandidateWord.elementName(selector = SnyggSelector.PRESSED) {
+            merge(FlorisImeUi.SmartbarCandidateWord.elementName) {
+                background = SnyggStaticColorValue(Color.Transparent)
+                foreground = SnyggStaticColorValue(fg)
+            }
+            merge(FlorisImeUi.SmartbarCandidateWord.elementName, selector = SnyggSelector.PRESSED) {
                 background = SnyggStaticColorValue(keyBgPressed)
                 foreground = SnyggStaticColorValue(fg)
             }
-            FlorisImeUi.KeyHint.elementName {
+            merge(FlorisImeUi.KeyHint.elementName) {
                 background = SnyggStaticColorValue(Color.Transparent)
                 foreground = SnyggStaticColorValue(fgMuted)
             }
@@ -201,17 +213,18 @@ data class NBoardSkin(
             styleKey(FlorisImeUi.Attr.Code to listOf(KeyCode.SPACE), bg = keyBg, labelColor = fgMuted)
             styleKey(FlorisImeUi.Attr.Code to modifierCodes, bg = modBg)
             styleKey(FlorisImeUi.Attr.Code to modifierCodes, selector = SnyggSelector.PRESSED, bg = modBgPressed)
-            styleKey(FlorisImeUi.Attr.Code to listOf(KeyCode.SHIFT), bg = modBg)
+            // Keep base accent color on Enter when possible, softened by disabling heavy shadow and matching contrast.
             styleKey(
                 FlorisImeUi.Attr.Code to listOf(KeyCode.ENTER),
-                bg = if (lightText) Color(0xCC3B82F6) else Color(0xDD2563EB),
-                labelColor = Color.White,
+                bg = if (lightText) Color.White.copy(alpha = (keyAlpha * 0.55f + 0.12f).coerceAtMost(0.55f))
+                else Color.Black.copy(alpha = (keyAlpha * 0.25f + 0.08f).coerceAtMost(0.32f)),
+                labelColor = fg,
             )
             styleKey(
                 FlorisImeUi.Attr.Code to listOf(KeyCode.ENTER),
                 selector = SnyggSelector.PRESSED,
-                bg = Color(0xFF1D4ED8),
-                labelColor = Color.White,
+                bg = keyBgPressed,
+                labelColor = fg,
             )
         }.build()
     }

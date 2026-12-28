@@ -60,6 +60,23 @@ class SnyggStylesheetEditor(
         rules[rule] = propertySetEditor
     }
 
+    /** Merges properties into an existing rule instead of replacing it. */
+    fun merge(
+        elementName: String,
+        vararg attributes: Pair<String, List<Any>>,
+        selector: SnyggSelector = SnyggSelector.NONE,
+        propertySetBlock: SnyggSinglePropertySetEditor.() -> Unit,
+    ) {
+        val rule = SnyggElementRule(
+            elementName = elementName,
+            attributes = SnyggAttributes.of(*attributes),
+            selector = selector,
+        )
+        val propertySetEditor = rules[rule] as? SnyggSinglePropertySetEditor
+            ?: SnyggSinglePropertySetEditor().also { rules[rule] = it }
+        propertySetBlock(propertySetEditor)
+    }
+
     fun build(): SnyggStylesheet {
         val rulesMap = rules.mapValues { (_, propertySetEditor) -> propertySetEditor.build() }
         return SnyggStylesheet(schema, rulesMap)
