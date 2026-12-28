@@ -664,7 +664,7 @@ fun SkinEditorScreen(skinId: String?) = FlorisScreen {
                 onClick = {
                     scope.launch {
                         val oldImage = existing?.imageFileName
-                        val savedImageName = if (bgType == SkinBackgroundType.IMAGE && sourceBitmap != null) {
+                        val savedResult = if (bgType == SkinBackgroundType.IMAGE && sourceBitmap != null) {
                             withContext(Dispatchers.IO) {
                                 val bmp = sourceBitmap!!
                                 val vw = viewportSize.width.toFloat().coerceAtLeast(160f)
@@ -672,15 +672,18 @@ fun SkinEditorScreen(skinId: String?) = FlorisScreen {
                                 val cropped = NBoardSkinStore.cropFromTransform(
                                     bmp, vw, vh, cropScale, cropOffsetX, cropOffsetY
                                 )
-                                store.saveImage(cropped, newId).also {
+                                val lum = NBoardSkinStore.sampleLuminance(cropped)
+                                val fileName = store.saveImage(cropped, newId).also {
                                     if (cropped !== bmp) cropped.recycle()
                                 }
+                                fileName to lum
                             }
                         } else if (bgType == SkinBackgroundType.IMAGE) {
-                            oldImage
+                            oldImage to existing?.sampledLuminance
                         } else {
-                            null
+                            null to null
                         }
+                        val (savedImageName, sampledLum) = savedResult
                         if (bgType == SkinBackgroundType.IMAGE && savedImageName == null) {
                             Toast.makeText(
                                 context,
@@ -689,7 +692,10 @@ fun SkinEditorScreen(skinId: String?) = FlorisScreen {
                             ).show()
                             return@launch
                         }
-                        val finalSkin = draftSkin.copy(imageFileName = savedImageName)
+                        val finalSkin = draftSkin.copy(
+                            imageFileName = savedImageName,
+                            sampledLuminance = sampledLum,
+                        )
                         store.save(finalSkin)
                         if (oldImage != null && oldImage != savedImageName) {
                             store.deleteImageFile(oldImage)

@@ -72,7 +72,7 @@ class NBoardSkinTest {
                 background = SnyggStaticColorValue(Color.White)
                 foreground = SnyggStaticColorValue(Color.Black)
                 fontSize = fontSize(22.sp)
-                shape = roundedCorner(8.dp, 8.dp, 8.dp, 8.dp)
+                shape = SnyggRoundedCornerDpShapeValue(8.dp, 8.dp, 8.dp, 8.dp)
                 shadowElevation = size(2.dp)
             }
             FlorisImeUi.Key.elementName(FlorisImeUi.Attr.Code to listOf(KeyCode.SPACE)) {
@@ -126,5 +126,55 @@ class NBoardSkinTest {
         val hintProps = styled.rules[hintRule] as? SnyggSinglePropertySet
         assertNotNull(hintProps)
         assertEquals(SnyggSpSizeValue(12.sp), hintProps.fontSize)
+    }
+
+    @Test
+    fun imageAutoTextToneUsesSampledLuminance() {
+        val brightPhoto = NBoardSkin(
+            name = "bright",
+            backgroundType = SkinBackgroundType.IMAGE,
+            darkness = 0f,
+            sampledLuminance = 0.85f,
+        )
+        val darkPhoto = brightPhoto.copy(sampledLuminance = 0.15f)
+        assertFalse(brightPhoto.useLightText())
+        assertTrue(darkPhoto.useLightText())
+        assertTrue(brightPhoto.copy(darkness = 0.6f).useLightText())
+    }
+
+    @Test
+    fun applyToStylesPanelsClipboardAndEmojiAdaptively() {
+        val base = SnyggStylesheet.v2 {
+            FlorisImeUi.SmartbarActionTile.elementName {
+                background = SnyggStaticColorValue(Color.Blue)
+                foreground = SnyggStaticColorValue(Color.White)
+            }
+            FlorisImeUi.ClipboardItem.elementName {
+                background = SnyggStaticColorValue(Color.White)
+                foreground = SnyggStaticColorValue(Color.Black)
+                fontSize = fontSize(14.sp)
+            }
+            FlorisImeUi.MediaEmojiKey.elementName {
+                background = SnyggStaticColorValue(Color.Transparent)
+                foreground = SnyggStaticColorValue(Color.Black)
+                fontSize = fontSize(22.sp)
+            }
+        }
+        val lightSkin = NBoardSkin.Presets.first { it.id == "preset_pastel" }
+        val styled = lightSkin.applyTo(base)
+
+        val tileProps = styled.rules[SnyggElementRule(FlorisImeUi.SmartbarActionTile.elementName)] as? SnyggSinglePropertySet
+        assertNotNull(tileProps)
+        assertEquals(SnyggStaticColorValue(Color(0xFF111827)), tileProps.foreground)
+
+        val clipProps = styled.rules[SnyggElementRule(FlorisImeUi.ClipboardItem.elementName)] as? SnyggSinglePropertySet
+        assertNotNull(clipProps)
+        assertEquals(SnyggSpSizeValue(14.sp), clipProps.fontSize)
+        assertEquals(SnyggStaticColorValue(Color(0xFF111827)), clipProps.foreground)
+
+        val emojiProps = styled.rules[SnyggElementRule(FlorisImeUi.MediaEmojiKey.elementName)] as? SnyggSinglePropertySet
+        assertNotNull(emojiProps)
+        assertEquals(SnyggSpSizeValue(22.sp), emojiProps.fontSize)
+        assertEquals(SnyggStaticColorValue(Color(0xFF111827)), emojiProps.foreground)
     }
 }

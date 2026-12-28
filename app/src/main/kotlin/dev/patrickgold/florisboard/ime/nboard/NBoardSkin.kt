@@ -104,37 +104,38 @@ data class NBoardSkin(
     val keyOpacity: Float = 0.35f,
     val keyBorders: Boolean = true,
     val textTone: SkinTextTone = SkinTextTone.AUTO,
+    // Mean luminance (0..1) sampled from the cropped image when saved, used for AUTO text contrast.
+    val sampledLuminance: Float? = null,
 ) {
     /** Whether key labels should be white (`true`) or dark (`false`). */
     fun useLightText(): Boolean = when (textTone) {
         SkinTextTone.LIGHT -> true
         SkinTextTone.DARK -> false
         SkinTextTone.AUTO -> {
-            if (backgroundType == SkinBackgroundType.IMAGE) {
-                darkness >= -0.2f
+            val baseLum = if (backgroundType == SkinBackgroundType.IMAGE) {
+                sampledLuminance ?: 0.35f
             } else {
-                val c1 = Color(color1)
-                val c2 = Color(color2)
-                val avgLum = (c1.luminance() + c2.luminance()) / 2f
-                val effective = if (darkness >= 0f) {
-                    avgLum * (1f - darkness)
-                } else {
-                    avgLum + (1f - avgLum) * (-darkness)
-                }
-                effective < 0.52f
+                (Color(color1).luminance() + Color(color2).luminance()) / 2f
             }
+            val effective = if (darkness >= 0f) {
+                baseLum * (1f - darkness)
+            } else {
+                baseLum + (1f - baseLum) * (-darkness)
+            }
+            effective < 0.52f
         }
     }
 
     /**
-     * Returns a copy of [base] with transparent window/smartbar surfaces so the skin background shows
-     * through, plus tuned key opacity, optional key borders, and legible label colors.
+     * Returns a copy of [base] with adaptive translucent surfaces and legible colors across keys,
+     * smartbar, quick settings, selection/snippet panels, clipboard, emoji/sticker, and popups.
      * Merges into existing rules so base font sizes, shapes, paddings, and text options are preserved.
      */
     fun applyTo(base: SnyggStylesheet): SnyggStylesheet {
         val lightText = useLightText()
         val fg = if (lightText) Color.White else Color(0xFF111827)
         val fgMuted = if (lightText) Color(0xCCFFFFFF) else Color(0xB3111827)
+        val fgDisabled = if (lightText) Color(0x66FFFFFF) else Color(0x55111827)
         val keyAlpha = keyOpacity.coerceIn(0f, 1f)
         val keyBg = Color.White.copy(alpha = keyAlpha * if (lightText) 0.45f else 0.78f)
         val keyBgPressed = if (lightText) {
@@ -153,6 +154,14 @@ data class NBoardSkin(
             Color.Black.copy(alpha = 0.24f)
         }
         val borderCol = if (lightText) Color(0x55FFFFFF) else Color(0x28000000)
+        // Adaptive surfaces shared by quick settings, selection/snippet panels, clipboard, emoji/sticker.
+        val tileBg = if (lightText) Color.White.copy(alpha = 0.18f) else Color.Black.copy(alpha = 0.09f)
+        val surfaceBg = if (lightText) Color.White.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.80f)
+        val popupBg = if (lightText) Color(0xEE1F2937) else Color(0xF2FFFFFF)
+        val popupFocusBg = if (lightText) Color(0x44FFFFFF) else Color(0x22000000)
+        val accentBg = if (lightText) Color.White.copy(alpha = 0.90f) else Color(0xFF1F2937)
+        val accentFg = if (lightText) Color(0xFF111827) else Color.White
+        val spacerCol = if (lightText) Color(0x44FFFFFF) else Color(0x33000000)
 
         fun SnyggStylesheetEditor.styleKey(
             vararg attrs: Pair<String, List<Any>>,
@@ -185,16 +194,52 @@ data class NBoardSkin(
         )
 
         return base.edit().apply {
+            // Window & Smartbar
             merge(FlorisImeUi.Window.elementName) {
                 background = SnyggStaticColorValue(Color.Transparent)
                 foreground = SnyggStaticColorValue(fg)
             }
             merge(FlorisImeUi.Smartbar.elementName) {
                 background = SnyggStaticColorValue(Color.Transparent)
+                foreground = SnyggStaticColorValue(fg)
+            }
+            merge(FlorisImeUi.SmartbarSharedActionsToggle.elementName) {
+                background = SnyggStaticColorValue(tileBg)
+                foreground = SnyggStaticColorValue(fg)
+                shadowElevation = size(0.dp)
+            }
+            merge(FlorisImeUi.SmartbarExtendedActionsToggle.elementName) {
+                background = SnyggStaticColorValue(Color.Transparent)
+                foreground = SnyggStaticColorValue(fgMuted)
             }
             merge(FlorisImeUi.SmartbarActionKey.elementName) {
                 background = SnyggStaticColorValue(Color.Transparent)
                 foreground = SnyggStaticColorValue(fg)
+            }
+            merge(FlorisImeUi.SmartbarActionKey.elementName, selector = SnyggSelector.DISABLED) {
+                foreground = SnyggStaticColorValue(fgDisabled)
+            }
+            merge(FlorisImeUi.SmartbarActionTile.elementName) {
+                background = SnyggStaticColorValue(tileBg)
+                foreground = SnyggStaticColorValue(fg)
+            }
+            merge(FlorisImeUi.SmartbarActionTile.elementName, selector = SnyggSelector.DISABLED) {
+                foreground = SnyggStaticColorValue(fgDisabled)
+            }
+            merge(FlorisImeUi.SmartbarActionsOverflowCustomizeButton.elementName) {
+                background = SnyggStaticColorValue(accentBg)
+                foreground = SnyggStaticColorValue(accentFg)
+            }
+            merge(FlorisImeUi.SmartbarActionsEditor.elementName) {
+                background = SnyggStaticColorValue(popupBg)
+                foreground = SnyggStaticColorValue(fg)
+            }
+            merge(FlorisImeUi.SmartbarActionsEditorHeader.elementName) {
+                background = SnyggStaticColorValue(tileBg)
+                foreground = SnyggStaticColorValue(fg)
+            }
+            merge(FlorisImeUi.SmartbarActionsEditorSubheader.elementName) {
+                foreground = SnyggStaticColorValue(fgMuted)
             }
             merge(FlorisImeUi.SmartbarCandidateWord.elementName) {
                 background = SnyggStaticColorValue(Color.Transparent)
@@ -204,16 +249,35 @@ data class NBoardSkin(
                 background = SnyggStaticColorValue(keyBgPressed)
                 foreground = SnyggStaticColorValue(fg)
             }
+            merge(FlorisImeUi.SmartbarCandidateClip.elementName) {
+                background = SnyggStaticColorValue(Color.Transparent)
+                foreground = SnyggStaticColorValue(fg)
+            }
+            merge(FlorisImeUi.SmartbarCandidateClip.elementName, selector = SnyggSelector.PRESSED) {
+                background = SnyggStaticColorValue(keyBgPressed)
+                foreground = SnyggStaticColorValue(fg)
+            }
+            merge(FlorisImeUi.SmartbarCandidateSpacer.elementName) {
+                foreground = SnyggStaticColorValue(spacerCol)
+            }
+
+            // Keys & popups
             merge(FlorisImeUi.KeyHint.elementName) {
                 background = SnyggStaticColorValue(Color.Transparent)
                 foreground = SnyggStaticColorValue(fgMuted)
+            }
+            merge(FlorisImeUi.KeyPopupBox.elementName) {
+                background = SnyggStaticColorValue(popupBg)
+                foreground = SnyggStaticColorValue(fg)
+            }
+            merge(FlorisImeUi.KeyPopupElement.elementName, selector = SnyggSelector.FOCUS) {
+                background = SnyggStaticColorValue(popupFocusBg)
             }
             styleKey(bg = keyBg)
             styleKey(selector = SnyggSelector.PRESSED, bg = keyBgPressed)
             styleKey(FlorisImeUi.Attr.Code to listOf(KeyCode.SPACE), bg = keyBg, labelColor = fgMuted)
             styleKey(FlorisImeUi.Attr.Code to modifierCodes, bg = modBg)
             styleKey(FlorisImeUi.Attr.Code to modifierCodes, selector = SnyggSelector.PRESSED, bg = modBgPressed)
-            // Keep base accent color on Enter when possible, softened by disabling heavy shadow and matching contrast.
             styleKey(
                 FlorisImeUi.Attr.Code to listOf(KeyCode.ENTER),
                 bg = if (lightText) Color.White.copy(alpha = (keyAlpha * 0.55f + 0.12f).coerceAtMost(0.55f))
@@ -226,6 +290,99 @@ data class NBoardSkin(
                 bg = keyBgPressed,
                 labelColor = fg,
             )
+
+            // Clipboard
+            merge(FlorisImeUi.ClipboardHeader.elementName) {
+                foreground = SnyggStaticColorValue(fg)
+            }
+            merge(FlorisImeUi.ClipboardHeaderButton.elementName, selector = SnyggSelector.DISABLED) {
+                foreground = SnyggStaticColorValue(fgDisabled)
+            }
+            merge(FlorisImeUi.ClipboardSubheader.elementName) {
+                foreground = SnyggStaticColorValue(fgMuted)
+            }
+            merge(FlorisImeUi.ClipboardFilterRow.elementName) {
+                background = SnyggStaticColorValue(tileBg)
+                foreground = SnyggStaticColorValue(fg)
+            }
+            merge(FlorisImeUi.ClipboardFilterChip.elementName) {
+                background = SnyggStaticColorValue(surfaceBg)
+                foreground = SnyggStaticColorValue(fg)
+            }
+            merge(FlorisImeUi.ClipboardFilterChip.elementName, "state" to listOf("active")) {
+                background = SnyggStaticColorValue(accentBg)
+                foreground = SnyggStaticColorValue(accentFg)
+            }
+            merge(FlorisImeUi.ClipboardItem.elementName) {
+                background = SnyggStaticColorValue(surfaceBg)
+                foreground = SnyggStaticColorValue(fg)
+                shadowElevation = size(0.dp)
+            }
+            merge(FlorisImeUi.ClipboardItemPopup.elementName) {
+                background = SnyggStaticColorValue(popupBg)
+                foreground = SnyggStaticColorValue(fg)
+            }
+            merge(FlorisImeUi.ClipboardItemActions.elementName) {
+                background = SnyggStaticColorValue(popupBg)
+                foreground = SnyggStaticColorValue(fg)
+            }
+            merge(FlorisImeUi.ClipboardClearAllDialog.elementName) {
+                background = SnyggStaticColorValue(popupBg)
+                foreground = SnyggStaticColorValue(fg)
+            }
+            merge(FlorisImeUi.ClipboardClearAllDialogButton.elementName) {
+                foreground = SnyggStaticColorValue(fg)
+            }
+            merge(FlorisImeUi.ClipboardHistoryDisabledButton.elementName) {
+                background = SnyggStaticColorValue(accentBg)
+                foreground = SnyggStaticColorValue(accentFg)
+            }
+
+            // Emoji & Sticker (Media)
+            merge(FlorisImeUi.MediaEmojiSubheader.elementName) {
+                foreground = SnyggStaticColorValue(fgMuted)
+            }
+            merge(FlorisImeUi.MediaEmojiKey.elementName) {
+                background = SnyggStaticColorValue(Color.Transparent)
+                foreground = SnyggStaticColorValue(fg)
+            }
+            merge(FlorisImeUi.MediaEmojiKey.elementName, selector = SnyggSelector.PRESSED) {
+                background = SnyggStaticColorValue(keyBgPressed)
+                foreground = SnyggStaticColorValue(fg)
+            }
+            merge(FlorisImeUi.MediaEmojiKeyPopupBox.elementName) {
+                background = SnyggStaticColorValue(popupBg)
+                foreground = SnyggStaticColorValue(fg)
+            }
+            merge(FlorisImeUi.MediaEmojiKeyPopupElement.elementName, selector = SnyggSelector.FOCUS) {
+                background = SnyggStaticColorValue(popupFocusBg)
+            }
+            merge(FlorisImeUi.MediaEmojiTab.elementName) {
+                foreground = SnyggStaticColorValue(fgMuted)
+            }
+            merge(FlorisImeUi.MediaEmojiTab.elementName, selector = SnyggSelector.FOCUS) {
+                foreground = SnyggStaticColorValue(fg)
+            }
+            merge(FlorisImeUi.MediaBottomRowButton.elementName) {
+                foreground = SnyggStaticColorValue(fg)
+            }
+
+            // Misc panels
+            merge(FlorisImeUi.IncognitoModeIndicator.elementName) {
+                foreground = SnyggStaticColorValue(if (lightText) Color(0x22FFFFFF) else Color(0x14000000))
+            }
+            merge(FlorisImeUi.OneHandedPanel.elementName) {
+                background = SnyggStaticColorValue(tileBg)
+                foreground = SnyggStaticColorValue(fg)
+            }
+            merge(FlorisImeUi.SubtypePanel.elementName) {
+                background = SnyggStaticColorValue(popupBg)
+                foreground = SnyggStaticColorValue(fg)
+            }
+            merge(FlorisImeUi.SubtypePanelHeader.elementName) {
+                background = SnyggStaticColorValue(tileBg)
+                foreground = SnyggStaticColorValue(fg)
+            }
         }.build()
     }
 
@@ -461,6 +618,25 @@ class NBoardSkinStore(private val context: Context) {
             val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
             canvas.drawBitmap(source, null, dst, paint)
             return out
+        }
+
+        /** Computes average luminance (0..1) over a sparse grid so AUTO text adapts to bright/dark photos. */
+        fun sampleLuminance(bitmap: Bitmap): Float {
+            val stepX = max(1, bitmap.width / 32)
+            val stepY = max(1, bitmap.height / 18)
+            var sum = 0f
+            var count = 0
+            var y = 0
+            while (y < bitmap.height) {
+                var x = 0
+                while (x < bitmap.width) {
+                    sum += Color(bitmap.getPixel(x, y)).luminance()
+                    count++
+                    x += stepX
+                }
+                y += stepY
+            }
+            return if (count == 0) 0.35f else sum / count
         }
 
         /** Cheap downscale-and-upscale blur for API < 31 where Modifier.blur is a no-op. */

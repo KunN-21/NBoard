@@ -652,6 +652,13 @@ class FlorisImeService : LifecycleInputMethodService() {
                 val skinStore = remember { dev.patrickgold.florisboard.ime.nboard.NBoardSkinStore.get(this@FlorisImeService) }
                 val savedSkins by skinStore.skins.collectAsState()
                 val activeSkin = remember(activeSkinId, savedSkins) { skinStore.findById(activeSkinId) }
+                LaunchedEffect(activeSkin?.id, activeSkin?.textTone, activeSkin?.darkness, activeSkin?.sampledLuminance) {
+                    val win = window?.window ?: return@LaunchedEffect
+                    if (activeSkin != null) {
+                        androidx.core.view.WindowCompat.getInsetsController(win, win.decorView)
+                            .isAppearanceLightNavigationBars = !activeSkin.useLightText()
+                    }
+                }
                 if (activeSkin != null) {
                     dev.patrickgold.florisboard.ime.nboard.NBoardSkinBackground(
                         skin = activeSkin,
