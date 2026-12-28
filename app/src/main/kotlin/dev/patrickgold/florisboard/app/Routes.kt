@@ -70,6 +70,8 @@ import dev.patrickgold.florisboard.app.settings.localization.LocalizationScreen
 import dev.patrickgold.florisboard.app.settings.localization.SelectLocaleScreen
 import dev.patrickgold.florisboard.app.settings.localization.SubtypeEditorScreen
 import dev.patrickgold.florisboard.app.settings.media.MediaScreen
+import dev.patrickgold.florisboard.app.settings.theme.SkinEditorScreen
+import dev.patrickgold.florisboard.app.settings.theme.SkinManagerScreen
 import dev.patrickgold.florisboard.app.settings.theme.ThemeManagerScreen
 import dev.patrickgold.florisboard.app.settings.theme.ThemeManagerScreenAction
 import dev.patrickgold.florisboard.app.settings.theme.ThemeScreen
@@ -134,6 +136,14 @@ object Routes {
         @Serializable
         @Deeplink("settings/theme/manage")
         data class ThemeManager(val action: ThemeManagerScreenAction)
+
+        @Serializable
+        @Deeplink("settings/theme/skins")
+        object Skins
+
+        @Serializable
+        @Deeplink("settings/theme/skins/edit")
+        data class SkinEditor(val skinId: String? = null, val imageUri: String? = null)
 
         @Serializable
         @Deeplink("settings/keyboard")
@@ -288,6 +298,11 @@ object Routes {
             composableWithDeepLink(Settings.ThemeManager::class) { navBackStack ->
                 val payload = navBackStack.toRoute<Settings.ThemeManager>()
                 ThemeManagerScreen(payload.action)
+            }
+            composableWithDeepLink(Settings.Skins::class) { SkinManagerScreen() }
+            composableWithDeepLink(Settings.SkinEditor::class) { navBackStack ->
+                val payload = navBackStack.toRoute<Settings.SkinEditor>()
+                SkinEditorScreen(payload.skinId, payload.imageUri)
             }
 
             composableWithDeepLink(Settings.Keyboard::class) { KeyboardScreen() }

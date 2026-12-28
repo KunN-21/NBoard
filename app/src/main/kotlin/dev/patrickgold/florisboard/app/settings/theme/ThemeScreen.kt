@@ -22,10 +22,12 @@ import androidx.compose.material.icons.filled.BrightnessAuto
 import androidx.compose.material.icons.filled.ColorLens
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.WbTwilight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import dev.patrickgold.florisboard.R
@@ -34,6 +36,7 @@ import dev.patrickgold.florisboard.app.Routes
 import dev.patrickgold.florisboard.app.enumDisplayEntriesOf
 import dev.patrickgold.florisboard.app.ext.AddonManagementReferenceBox
 import dev.patrickgold.florisboard.app.ext.ExtensionListScreenType
+import dev.patrickgold.florisboard.ime.nboard.NBoardSkinStore
 import dev.patrickgold.florisboard.ime.theme.ThemeManager
 import dev.patrickgold.florisboard.ime.theme.ThemeMode
 import dev.patrickgold.florisboard.lib.compose.FlorisScreen
@@ -67,6 +70,19 @@ fun ThemeScreen() = FlorisScreen {
     content {
         val dayThemeId by prefs.theme.dayThemeId.observeAsState()
         val nightThemeId by prefs.theme.nightThemeId.observeAsState()
+        val activeSkinId by prefs.theme.activeSkinId.observeAsState()
+        val skinStore = remember(context) { NBoardSkinStore.get(context) }
+        val savedSkins by skinStore.skins.collectAsState()
+        val activeSkinName = remember(activeSkinId, savedSkins) {
+            skinStore.findById(activeSkinId)?.name
+        }
+
+        Preference(
+            icon = Icons.Default.Palette,
+            title = stringRes(R.string.settings__skin__title),
+            summary = activeSkinName ?: stringRes(R.string.skin__default),
+            onClick = { navController.navigate(Routes.Settings.Skins) },
+        )
 
         ListPreference(
             prefs.theme.mode,

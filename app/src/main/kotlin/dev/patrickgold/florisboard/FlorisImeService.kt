@@ -56,6 +56,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -647,7 +648,16 @@ class FlorisImeService : LifecycleInputMethodService() {
                 // The SurfaceView is used to render the background image under inline-autofill chips. These are only
                 // available on Android >=11, and SurfaceView causes trouble on Android 8/9, thus we render the image
                 // in the SurfaceView for Android >=11, and in the Compose View Tree for Android <=10.
-                if (AndroidVersion.ATLEAST_API30_R) {
+                val activeSkinId by prefs.theme.activeSkinId.observeAsState()
+                val skinStore = remember { dev.patrickgold.florisboard.ime.nboard.NBoardSkinStore.get(this@FlorisImeService) }
+                val savedSkins by skinStore.skins.collectAsState()
+                val activeSkin = remember(activeSkinId, savedSkins) { skinStore.findById(activeSkinId) }
+                if (activeSkin != null) {
+                    dev.patrickgold.florisboard.ime.nboard.NBoardSkinBackground(
+                        skin = activeSkin,
+                        modifier = Modifier.matchParentSize(),
+                    )
+                } else if (AndroidVersion.ATLEAST_API30_R) {
                     SnyggSurfaceView(
                         elementName = FlorisImeUi.Window.elementName,
                         attributes = attributes,

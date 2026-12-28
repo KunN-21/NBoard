@@ -28,6 +28,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
+import dev.patrickgold.florisboard.ime.nboard.NBoardSkinStore
 import dev.patrickgold.florisboard.keyboardManager
 import dev.patrickgold.florisboard.themeManager
 import dev.patrickgold.jetpref.datastore.model.observeAsState
@@ -54,7 +55,13 @@ fun FlorisImeTheme(content: @Composable () -> Unit) {
 
     val activeThemeInfo by themeManager.activeThemeInfo.collectAsState()
     val activeConfig = remember(activeThemeInfo) { activeThemeInfo.config }
-    val activeStyle = remember(activeThemeInfo) { activeThemeInfo.stylesheet }
+    val activeSkinId by prefs.theme.activeSkinId.observeAsState()
+    val skinStore = remember(context) { NBoardSkinStore.get(context) }
+    val savedSkins by skinStore.skins.collectAsState()
+    val activeSkin = remember(activeSkinId, savedSkins) { skinStore.findById(activeSkinId) }
+    val activeStyle = remember(activeThemeInfo, activeSkin) {
+        activeSkin?.applyTo(activeThemeInfo.stylesheet) ?: activeThemeInfo.stylesheet
+    }
 
     val assetResolver = remember(activeThemeInfo) {
         FlorisAssetResolver(context, activeThemeInfo)

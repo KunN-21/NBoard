@@ -806,6 +806,10 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "theme__editor_color_representation",
             default = ColorRepresentation.HEX,
         )
+        val activeSkinId = string(
+            key = "theme__active_skin_id",
+            default = "",
+        )
         val editorDisplayKbdAfterDialogs = enum(
             key = "theme__editor_display_kbd_after_dialogs",
             default = DisplayKbdAfterDialogs.REMEMBER,
