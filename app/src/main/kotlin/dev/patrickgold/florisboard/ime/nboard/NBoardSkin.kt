@@ -291,7 +291,7 @@ class NBoardSkinStore(private val context: Context) {
         if (!file.exists()) return emptyList()
         json.decodeFromString<List<NBoardSkin>>(file.readText())
     }.getOrElse {
-        Log.w(TAG, "Failed to read skins", it)
+        Log.w(TAG, "Failed to read skins: ${it::class.simpleName}")
         emptyList()
     }
 
@@ -317,9 +317,14 @@ class NBoardSkinStore(private val context: Context) {
     fun imageFile(fileName: String?): File? = fileName?.takeIf { it.isNotBlank() }?.let { File(dir, it) }
 
     fun save(skin: NBoardSkin) {
+        val safeSkin = if (NBoardSkin.Presets.any { it.id == skin.id }) {
+            skin.copy(id = UUID.randomUUID().toString())
+        } else {
+            skin
+        }
         val current = _skins.value.toMutableList()
-        val idx = current.indexOfFirst { it.id == skin.id }
-        if (idx >= 0) current[idx] = skin else current.add(0, skin)
+        val idx = current.indexOfFirst { it.id == safeSkin.id }
+        if (idx >= 0) current[idx] = safeSkin else current.add(0, safeSkin)
         persist(current)
     }
 
@@ -349,30 +354,51 @@ class NBoardSkinStore(private val context: Context) {
     }
 
     companion object {
+        private const val MAX_PICKED_IMAGE_BYTES = 20L * 1024 * 1024
+
         @Volatile
         private var instance: NBoardSkinStore? = null
+
+        @Volatile
+        var pendingPickedImageUri: Uri? = null
+
+        fun consumePendingPickedImageUri(): Uri? = pendingPickedImageUri.also { pendingPickedImageUri = null }
 
         fun get(context: Context): NBoardSkinStore =
             instance ?: synchronized(this) {
                 instance ?: NBoardSkinStore(context.applicationContext).also { instance = it }
             }
 
-        /** Decodes a picked image URI scaled down so it fits safely in memory, with EXIF rotation applied. */
-        fun decodeScaled(context: Context, uri: Uri, maxDim: Int = 1280): Bitmap? = runCatching {
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-            var sample = 1
-            while (bounds.outWidth / sample > maxDim * 2 || bounds.outHeight / sample > maxDim * 2) {
-                sample *= 2
-            }
-            val opts = BitmapFactory.Options().apply { inSampleSize = sample }
-            val raw = context.contentResolver.openInputStream(uri)?.use {
-                BitmapFactory.decodeStream(it, null, opts)
-            } ?: return null
-            val rotation = runCatching {
-                context.contentResolver.openInputStream(uri)?.use { stream ->
-                    when (ExifInterface(stream).getAttributeInt(
+        /** Decodes a picked image URI from a size-limited temp snapshot, with EXIF rotation applied. */
+        fun decodeScaled(context: Context, uri: Uri, maxDim: Int = 1280): Bitmap? {
+            val tmp = File(context.cacheDir, "skin_pick_${UUID.randomUUID()}.tmp")
+            return try {
+                val copied = context.contentResolver.openInputStream(uri)?.use { input ->
+                    FileOutputStream(tmp).use { output ->
+                        val buffer = ByteArray(8192)
+                        var total = 0L
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read <= 0) break
+                            total += read
+                            if (total > MAX_PICKED_IMAGE_BYTES) return null
+                            output.write(buffer, 0, read)
+                        }
+                        total
+                    }
+                } ?: return null
+                if (copied <= 0L) return null
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(tmp.absolutePath, bounds)
+                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+                var sample = 1
+                while (bounds.outWidth / sample > maxDim * 2 || bounds.outHeight / sample > maxDim * 2) {
+                    sample *= 2
+                }
+                val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+                val raw = BitmapFactory.decodeFile(tmp.absolutePath, opts) ?: return null
+                val rotation = runCatching {
+                    when (ExifInterface(tmp.absolutePath).getAttributeInt(
                         ExifInterface.TAG_ORIENTATION,
                         ExifInterface.ORIENTATION_NORMAL,
                     )) {
@@ -381,15 +407,19 @@ class NBoardSkinStore(private val context: Context) {
                         ExifInterface.ORIENTATION_ROTATE_270 -> 270f
                         else -> 0f
                     }
-                } ?: 0f
-            }.getOrDefault(0f)
-            if (rotation == 0f) raw else {
-                val matrix = Matrix().apply { postRotate(rotation) }
-                Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, matrix, true).also {
-                    if (it !== raw) raw.recycle()
+                }.getOrDefault(0f)
+                if (rotation == 0f) raw else {
+                    val matrix = Matrix().apply { postRotate(rotation) }
+                    Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, matrix, true).also {
+                        if (it !== raw) raw.recycle()
+                    }
                 }
+            } catch (_: Exception) {
+                null
+            } finally {
+                tmp.delete()
             }
-        }.getOrNull()
+        }
 
         /**
          * Renders the visible slice of [source] inside a viewport of size [viewportW] × [viewportH]

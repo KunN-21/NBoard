@@ -148,9 +148,8 @@ fun SkinManagerScreen() = FlorisScreen {
         contract = ActivityResultContracts.PickVisualMedia(),
     ) { uri: Uri? ->
         if (uri != null) {
-            navController.navigate(
-                Routes.Settings.SkinEditor(skinId = null, imageUri = uri.toString())
-            )
+            NBoardSkinStore.pendingPickedImageUri = uri
+            navController.navigate(Routes.Settings.SkinEditor(skinId = null))
         }
     }
 
@@ -179,7 +178,7 @@ fun SkinManagerScreen() = FlorisScreen {
                 }
                 OutlinedButton(
                     modifier = Modifier.weight(1f),
-                    onClick = { navController.navigate(Routes.Settings.SkinEditor(skinId = null, imageUri = null)) },
+                    onClick = { navController.navigate(Routes.Settings.SkinEditor(skinId = null)) },
                 ) {
                     Icon(Icons.Default.Gradient, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
@@ -245,9 +244,7 @@ fun SkinManagerScreen() = FlorisScreen {
                                     modifier = Modifier.weight(1f),
                                     onSelect = { scope.launch { prefs.theme.activeSkinId.set(skin.id) } },
                                     onEdit = {
-                                        navController.navigate(
-                                            Routes.Settings.SkinEditor(skinId = skin.id, imageUri = null)
-                                        )
+                                        navController.navigate(Routes.Settings.SkinEditor(skinId = skin.id))
                                     },
                                     onDelete = {
                                         scope.launch {
@@ -415,7 +412,7 @@ private fun MiniKeyboardOverlay(skin: NBoardSkin, modifier: Modifier = Modifier)
 }
 
 @Composable
-fun SkinEditorScreen(skinId: String?, initialImageUri: String?) = FlorisScreen {
+fun SkinEditorScreen(skinId: String?) = FlorisScreen {
     title = stringRes(R.string.settings__skin_editor__title)
     previewFieldVisible = false
 
@@ -425,14 +422,17 @@ fun SkinEditorScreen(skinId: String?, initialImageUri: String?) = FlorisScreen {
     val scope = rememberCoroutineScope()
     val store = remember(context) { NBoardSkinStore.get(context) }
 
-    val existing = remember(skinId) { skinId?.let { store.findById(it) } }
+    val initialImageUri = remember { NBoardSkinStore.consumePendingPickedImageUri() }
+    val existing = remember(skinId) {
+        skinId?.let { id -> store.skins.value.firstOrNull { it.id == id } }
+    }
     val newId = remember(existing) { existing?.id ?: UUID.randomUUID().toString() }
 
     var name by remember { mutableStateOf(existing?.name ?: "Skin mới") }
     var bgType by remember {
         mutableStateOf(
             when {
-                !initialImageUri.isNullOrBlank() -> SkinBackgroundType.IMAGE
+                initialImageUri != null -> SkinBackgroundType.IMAGE
                 existing != null -> existing.backgroundType
                 else -> SkinBackgroundType.GRADIENT
             }
@@ -447,7 +447,7 @@ fun SkinEditorScreen(skinId: String?, initialImageUri: String?) = FlorisScreen {
     var keyBorders by remember { mutableStateOf(existing?.keyBorders ?: true) }
     var textTone by remember { mutableStateOf(existing?.textTone ?: SkinTextTone.AUTO) }
 
-    var pickedUri by remember { mutableStateOf(initialImageUri?.let(Uri::parse)) }
+    var pickedUri by remember { mutableStateOf(initialImageUri) }
     var sourceBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var cropScale by remember { mutableFloatStateOf(1f) }
     var cropOffsetX by remember { mutableFloatStateOf(0f) }

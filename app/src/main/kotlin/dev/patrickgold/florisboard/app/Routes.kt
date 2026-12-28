@@ -143,7 +143,7 @@ object Routes {
 
         @Serializable
         @Deeplink("settings/theme/skins/edit")
-        data class SkinEditor(val skinId: String? = null, val imageUri: String? = null)
+        data class SkinEditor(val skinId: String? = null)
 
         @Serializable
         @Deeplink("settings/keyboard")
@@ -302,7 +302,7 @@ object Routes {
             composableWithDeepLink(Settings.Skins::class) { SkinManagerScreen() }
             composableWithDeepLink(Settings.SkinEditor::class) { navBackStack ->
                 val payload = navBackStack.toRoute<Settings.SkinEditor>()
-                SkinEditorScreen(payload.skinId, payload.imageUri)
+                SkinEditorScreen(payload.skinId)
             }
 
             composableWithDeepLink(Settings.Keyboard::class) { KeyboardScreen() }
