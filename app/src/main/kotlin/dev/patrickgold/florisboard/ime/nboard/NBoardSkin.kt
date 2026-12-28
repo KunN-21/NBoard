@@ -460,7 +460,7 @@ class NBoardSkinStore(private val context: Context) {
     private val _skins = MutableStateFlow(load())
     val skins: StateFlow<List<NBoardSkin>> = _skins.asStateFlow()
 
-    // Bounded 3 MB cache of decoded RGB_565 skin bitmaps (~1 MB each at 960x540).
+    // Bounded 4 MB cache of decoded ARGB_8888 skin bitmaps (~2 MB each at 960x540, up to 2 entries).
     // Never recycle cached entries manually because Compose frames may still draw them.
     private val bitmapCache = object : LruCache<String, Bitmap>(MAX_CACHE_KB) {
         override fun sizeOf(key: String, value: Bitmap): Int = max(1, value.byteCount / 1024)
@@ -489,7 +489,7 @@ class NBoardSkinStore(private val context: Context) {
         }
     }
 
-    /** Returns a cached RGB_565 skin bitmap, decoding (and software-blurring on API < 31) only on a miss. */
+    /** Returns a cached ARGB_8888 skin bitmap, decoding (and software-blurring on API < 31) only on a miss. */
     fun loadSkinBitmap(fileName: String?, blurDp: Float): Bitmap? {
         if (fileName.isNullOrBlank()) return null
         val blurKey = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && blurDp > 0.5f) {
@@ -501,7 +501,7 @@ class NBoardSkinStore(private val context: Context) {
         bitmapCache.get(cacheKey)?.let { if (!it.isRecycled) return it }
         val file = imageFile(fileName) ?: return null
         if (!file.exists()) return null
-        val opts = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.RGB_565 }
+        val opts = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888 }
         val raw = BitmapFactory.decodeFile(file.absolutePath, opts) ?: return null
         val result = if (blurKey > 0) {
             softBlur(raw, (blurKey / 24f).coerceIn(0f, 1f)).also { blurred ->
@@ -586,7 +586,7 @@ class NBoardSkinStore(private val context: Context) {
 
     companion object {
         private const val MAX_PICKED_IMAGE_BYTES = 20L * 1024 * 1024
-        private const val MAX_CACHE_KB = 3 * 1024
+        private const val MAX_CACHE_KB = 4 * 1024
 
         @Volatile
         private var instance: NBoardSkinStore? = null
