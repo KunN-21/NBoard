@@ -16,7 +16,9 @@
 
 package dev.patrickgold.florisboard.ime.nboard
 
+import android.content.ComponentCallbacks2
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -26,6 +28,7 @@ import android.graphics.RectF
 import android.net.Uri
 import android.os.Build
 import android.util.Log
+import android.util.LruCache
 import androidx.compose.foundation.Canvas as ComposeCanvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -457,6 +460,60 @@ class NBoardSkinStore(private val context: Context) {
     private val _skins = MutableStateFlow(load())
     val skins: StateFlow<List<NBoardSkin>> = _skins.asStateFlow()
 
+    // Bounded 3 MB cache of decoded RGB_565 skin bitmaps (~1 MB each at 960x540).
+    // Never recycle cached entries manually because Compose frames may still draw them.
+    private val bitmapCache = object : LruCache<String, Bitmap>(MAX_CACHE_KB) {
+        override fun sizeOf(key: String, value: Bitmap): Int = max(1, value.byteCount / 1024)
+    }
+
+    init {
+        context.applicationContext.registerComponentCallbacks(object : ComponentCallbacks2 {
+            override fun onTrimMemory(level: Int) {
+                if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
+                    bitmapCache.evictAll()
+                }
+            }
+            override fun onConfigurationChanged(newConfig: Configuration) = Unit
+            @Suppress("OVERRIDE_DEPRECATION")
+            override fun onLowMemory() {
+                bitmapCache.evictAll()
+            }
+        })
+    }
+
+    private fun evictImageFromCache(fileName: String) {
+        synchronized(bitmapCache) {
+            bitmapCache.snapshot().keys.filter { it.startsWith("$fileName|") }.forEach {
+                bitmapCache.remove(it)
+            }
+        }
+    }
+
+    /** Returns a cached RGB_565 skin bitmap, decoding (and software-blurring on API < 31) only on a miss. */
+    fun loadSkinBitmap(fileName: String?, blurDp: Float): Bitmap? {
+        if (fileName.isNullOrBlank()) return null
+        val blurKey = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && blurDp > 0.5f) {
+            blurDp.roundToInt()
+        } else {
+            0
+        }
+        val cacheKey = "$fileName|$blurKey"
+        bitmapCache.get(cacheKey)?.let { if (!it.isRecycled) return it }
+        val file = imageFile(fileName) ?: return null
+        if (!file.exists()) return null
+        val opts = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.RGB_565 }
+        val raw = BitmapFactory.decodeFile(file.absolutePath, opts) ?: return null
+        val result = if (blurKey > 0) {
+            softBlur(raw, (blurKey / 24f).coerceIn(0f, 1f)).also { blurred ->
+                if (blurred !== raw) raw.recycle()
+            }
+        } else {
+            raw
+        }
+        bitmapCache.put(cacheKey, result)
+        return result
+    }
+
     private fun load(): List<NBoardSkin> = runCatching {
         if (!file.exists()) return emptyList()
         json.decodeFromString<List<NBoardSkin>>(file.readText())
@@ -502,7 +559,10 @@ class NBoardSkinStore(private val context: Context) {
         val current = _skins.value
         val removed = current.firstOrNull { it.id == id } ?: return
         persist(current.filterNot { it.id == id })
-        removed.imageFileName?.let { File(dir, it).delete() }
+        removed.imageFileName?.let {
+            evictImageFromCache(it)
+            File(dir, it).delete()
+        }
     }
 
     /** Writes a pre-cropped bitmap as a small JPEG under `filesDir/skins/` and returns its file name. */
@@ -520,11 +580,13 @@ class NBoardSkinStore(private val context: Context) {
     fun deleteImageFile(fileName: String?) {
         if (fileName.isNullOrBlank()) return
         if (_skins.value.any { it.imageFileName == fileName }) return
+        evictImageFromCache(fileName)
         File(dir, fileName).delete()
     }
 
     companion object {
         private const val MAX_PICKED_IMAGE_BYTES = 20L * 1024 * 1024
+        private const val MAX_CACHE_KB = 3 * 1024
 
         @Volatile
         private var instance: NBoardSkinStore? = null
@@ -671,15 +733,8 @@ fun NBoardSkinBackground(
             return@LaunchedEffect
         }
         if (skin.backgroundType == SkinBackgroundType.IMAGE) {
-            val file = store.imageFile(skin.imageFileName)
             loadedBitmap = withContext(Dispatchers.IO) {
-                if (file == null || !file.exists()) return@withContext null
-                val raw = BitmapFactory.decodeFile(file.absolutePath) ?: return@withContext null
-                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && skin.blurDp > 0.5f) {
-                    NBoardSkinStore.softBlur(raw, (skin.blurDp / 24f).coerceIn(0f, 1f))
-                } else {
-                    raw
-                }
+                store.loadSkinBitmap(skin.imageFileName, skin.blurDp)
             }
         } else {
             loadedBitmap = null
