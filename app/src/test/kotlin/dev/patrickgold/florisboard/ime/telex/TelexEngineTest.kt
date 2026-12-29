@@ -178,9 +178,13 @@ class TelexEngineTest {
     fun literalZKeepsVowelMarks() = check("aaz" to "âz", "aasz" to "â", "az" to "az")
 
     @Test
+    fun oeKeepsTelexMarksWithoutWordBlocks() = check(
+        "more" to "mỏe", "morre" to "more", "does" to "dóe", "goes" to "góe", "moes" to "móe", "moer" to "mỏe",
+    )
+    @Test
     fun wordsThatAreNoSyllableStay() = listOf(
         "teams", "easy", "apps", "news",
-        "dead", "canada", "two", "eye", "life", "use", "more",
+        "dead", "canada", "two", "eye", "life", "use",
         "size", "lazy", "pizza", "referee", "dude", "sweet",
     ).forEach { assertEquals(it, old.transform(it)) }
 

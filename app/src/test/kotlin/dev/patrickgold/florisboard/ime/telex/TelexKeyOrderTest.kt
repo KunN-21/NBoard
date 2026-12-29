@@ -57,10 +57,6 @@ class TelexKeyOrderTest {
             for (rime in rimes) for (tone in allowed) {
                 val word = onset + rime
                 for (keys in keysFor(word, tone)) {
-                    if (keys == "does" || keys == "goes" || keys == "more") {
-                        assertEquals(keys, engine.transform(keys))
-                        continue
-                    }
                     val out = Normalizer.normalize(engine.transform(keys), Normalizer.Form.NFD)
                     val found = tones.entries.firstOrNull { it.value in out }?.key
                     val bare = Normalizer.normalize(out.filter { it !in tones.values }, Normalizer.Form.NFC)

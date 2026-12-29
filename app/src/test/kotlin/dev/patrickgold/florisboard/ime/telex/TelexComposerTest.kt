@@ -51,6 +51,11 @@ class TelexComposerTest {
     }
 
     @Test
+    fun moreAcceptsMarksAndRepeatedKeyUndoesThem() {
+        assertEquals("mỏe", type(TelexComposer(), "more"))
+        assertEquals("more", type(TelexComposer(), "morre"))
+    }
+    @Test
     fun moeAcceptsToneBeforeOrAfterE() {
         assertEquals("Mọe", type(TelexComposer(), "Moej"))
         assertEquals("Mọe", type(TelexComposer(), "Moje"))

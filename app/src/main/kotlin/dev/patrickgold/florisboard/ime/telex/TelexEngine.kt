@@ -49,8 +49,6 @@ class TelexEngine(
         val CODA_ONLY = Regex("(?:$CODA|k)?")
 
         val TONELESS = Regex(".*(?:ak|ie|ye|ue|uo|eu|ieu|yeu|uye|uoi|uou|uu)")
-        // Giữ đúng chuỗi phím tiếng Anh thay vì chặn dấu trên cả vần oe.
-        private val ENGLISH_OE = setOf("does", "goes", "more")
 
         /** What each mark key turns the vowels of a word into, wherever in the word the key is typed. */
         val MARKS: Map<Char, Map<String, String>> = mapOf(
@@ -91,7 +89,7 @@ class TelexEngine(
     fun transform(raw: String): String {
         if (raw.isEmpty()) return raw
         val lower = raw.lowercase()
-        if (lower.first() == 'w' || lower in englishWords || lower in ENGLISH_OE) return raw
+        if (lower.first() == 'w' || lower in englishWords) return raw
 
         val base = StringBuilder()
         var tone: Char? = null
