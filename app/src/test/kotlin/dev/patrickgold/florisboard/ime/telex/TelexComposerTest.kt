@@ -29,6 +29,28 @@ class TelexComposerTest {
     }
 
     @Test
+    fun lateMarkCanBeCancelledBeforeTypingMore() {
+        assertEquals("Hâp", type(TelexComposer(), "Hapa"))
+        assertEquals("Hapa", type(TelexComposer(), "Hapaa"))
+        assertEquals("Hapas", type(TelexComposer(), "Hapaas"))
+        assertEquals("Hấp", type(TelexComposer(), "Hapas"))
+        assertEquals("Dât", type(TelexComposer(), "Data"))
+        assertEquals("Data", type(TelexComposer(), "Dataa"))
+    }
+
+    @Test
+    fun cancelToneOnExistingText() {
+        assertEquals(1 to "Or", TelexComposer().getActions("Ỏ", "r"))
+    }
+
+    @Test
+    fun repeatedToneTypesOneLiteralKey() {
+        assertEquals("Ỏ", type(TelexComposer(), "Or"))
+        assertEquals("Or", type(TelexComposer(), "Orr"))
+        assertEquals("Ors", type(TelexComposer(), "Orrs"))
+    }
+
+    @Test
     fun typingBuildsWord() {
         assertEquals("tiếng", type(TelexComposer(), "tieengs"))
     }

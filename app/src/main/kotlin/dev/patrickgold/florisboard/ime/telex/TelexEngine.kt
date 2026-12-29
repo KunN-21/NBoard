@@ -46,7 +46,6 @@ class TelexEngine(
         // k only ends place names such as "Đắk Lắk".
         val SYLLABLE = Regex("$ONSET(?:$NUCLEUS$CODA?|$OPEN_NUCLEUS|[aă]k)")
         val CODA_ONLY = Regex("(?:$CODA|k)?")
-        val STOP_CODA = Regex(".*[cptk]|.*ch")
 
         /** Vowels that carry no tone as they are, so "life", "use" and "more" are no Vietnamese words. */
         val TONELESS = Regex(".*(?:ak|ie|ye|ue|uo|eu|ieu|yeu|uye|uoi|uou|uu)")
@@ -106,7 +105,10 @@ class TelexEngine(
                     base.append(toned.first)
                     tone = toned.second
                 }
-                isToneKey && c == tone -> return undone(raw, i, base.toString(), null)
+                // Sau khi hủy dấu, giữ phần còn lại nguyên văn, kể cả khi nó không còn là âm tiết.
+                isToneKey && c == tone -> return matchCase(raw, base.toString() + lower.substring(i))
+                c == 'z' && tone == null && base.any { it in MARKED_VOWELS } && isValidVietnamese(base.toString()) ->
+                    return matchCase(raw, base.toString() + lower.substring(i))
                 isToneKey -> tone = c.takeIf { it != 'z' }
                 !c.isLetter() -> base.append(c)
                 else -> {
@@ -115,7 +117,12 @@ class TelexEngine(
                         // The w of "tw" stands for a whole letter, so there are no vowels to go back to.
                         if (c == 'w' && lower[i - 1] == 'w' && 'u' !in lower.take(i)) return raw.removeRange(i, i + 1)
                         // "didd" and "ddid" give "did".
-                        if (c == 'd') return matchCase(raw, placeTone(base.toString(), tone) + lower.substring(i))
+                        if (c == 'd') {
+                            // Phím d tiếp theo bật lại gạch trên chữ đầu, giữ chữ d vừa gõ.
+                            val restore = lower.getOrNull(i + 1) == 'd'
+                            if (restore) base.setCharAt(0, 'đ')
+                            return matchCase(raw, placeTone(base.toString(), tone) + lower.substring(if (restore) i + 1 else i))
+                        }
                         return undone(raw, i, base.toString(), tone)
                     }
                     if (base.length == length && (base.last() !in VOWELS || (c == 'd' && length > 1))) hasLateMark = true
@@ -127,28 +134,22 @@ class TelexEngine(
         var end = base.length
         while (!isValidVietnamese(base.substring(0, end)) && end > 1 && base[end - 1] == base[end - 2]) end--
         val word = base.substring(0, end)
-        if (!isValidVietnamese(word) || (word.endsWith("ưo") && 'u' !in lower && 'ư' !in lower) || (tone != null && !canCarry(word, tone)) ||
-            // "piece", "dude": such a word needs a tone or another mark, which may still follow ("vietej", "dudoiws").
-            (hasLateMark && tone == null && (STOP_CODA.matches(word) || !canCarry(word, 's')))
+        if (!isValidVietnamese(word) || (word.endsWith("ưo") && 'u' !in lower && 'ư' !in lower) ||
+            // Hiện mũ ngay cả khi chưa gõ thanh (Hapa → Hâp), nhưng giữ nguyên vần chưa nhận được thanh.
+            (tone != null || hasLateMark) && !canCarry(word)
         ) return transformAbbreviation(raw)
         return matchCase(raw, placeTone(word, tone) + base.substring(end))
     }
 
-    /** Before c, p and t there is only sắc and nặng, so "text" and "left" are no Vietnamese words. */
-    private fun canCarry(word: String, tone: Char): Boolean {
-        if (tone in "frx" && STOP_CODA.matches(word)) return false
+    private fun canCarry(word: String): Boolean {
         val start = vowelsOf(word)?.first ?: return false
         return !TONELESS.matches(word.substring(start)) && !TONELESS_OE.matches(word)
     }
 
-    /**
-     * The key at [at] repeats a mark or tone, which takes it back and types the key itself ("tesst" gives "test"). A
-     * word that needs no such trick was meant as typed, like "password".
-     */
     private fun undone(raw: String, at: Int, base: String, tone: Char?): String {
         val plain = raw.removeRange(at, at + 1)
         val isAdjacent = raw[at - 1].equals(raw[at], ignoreCase = true)
-        // "tests", "referee": the same letter further on is no request to undo anything.
+        // "referee": the same letter further on is no request to undo anything.
         if (!isAdjacent && raw.take(at).contains(raw[at], ignoreCase = true) || transform(plain) == plain) return raw
         return matchCase(raw, placeTone(base, tone) + raw.substring(at).lowercase())
     }
@@ -187,7 +188,7 @@ class TelexEngine(
             base.setCharAt(0, 'đ')
             return true
         }
-        if (c == 'd' && base.startsWith("đ") && vowels != null && isValidVietnamese(base.toString())) {
+        if (c == 'd' && base.startsWith("đ") && (base.length == 1 || isValidVietnamese(base.toString()))) {
             base.setCharAt(0, 'd')
             return false
         }
@@ -203,7 +204,7 @@ class TelexEngine(
             if (marked != null && CODA_ONLY.matches(base.substring(vowels.last + 1))) {
                 // "thuở" has no horn on its u; any letter after it brings the horn, see below.
                 val new = if (old == "uo" && c == 'w' && vowels.last == base.lastIndex) "uơ" else marked
-                val isUndo = old == marked || old == new || (old == "uơ" && c == 'w')
+                val isUndo = old == marked || old == new
                 base.setRange(vowels.first, vowels.last + 1, if (isUndo) plain else new)
                 return !isUndo
             }

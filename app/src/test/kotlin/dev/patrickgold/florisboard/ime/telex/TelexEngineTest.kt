@@ -158,10 +158,30 @@ class TelexEngineTest {
     )
 
     @Test
+    fun repeatedToneStaysCancelledWhenTypingMore() = check(
+        "sorry" to "sory", "password" to "pasword", "office" to "ofice", "lesson" to "leson",
+        "tests" to "tets", "lists" to "lits", "Orrs" to "Ors",
+    )
+
+    @Test
+    fun toneSurvivesStopCoda() = check(
+        "text" to "tẽt", "next" to "nẽt", "left" to "lèt", "soft" to "sòt", "port" to "pỏt",
+    )
+
+    @Test
+    fun repeatedDCanRestoreBarredD() = check("dddd" to "đd", "ddidd" to "đid", "DDDD" to "ĐD")
+
+    @Test
+    fun secondHornCompletesTheVowelPair() = check("uow" to "uơ", "uoww" to "ươ", "uowng" to "ương")
+
+    @Test
+    fun literalZKeepsVowelMarks() = check("aaz" to "âz", "aasz" to "â", "az" to "az")
+
+    @Test
     fun wordsThatAreNoSyllableStay() = listOf(
-        "text", "next", "left", "soft", "port", "teams", "easy", "password", "sorry", "lesson", "office", "apps", "news",
-        "data", "photo", "dead", "canada", "two", "eye", "life", "use", "more",
-        "size", "lazy", "pizza", "tests", "lists", "referee", "dude", "sweet", "piece",
+        "teams", "easy", "apps", "news",
+        "dead", "canada", "two", "eye", "life", "use", "more",
+        "size", "lazy", "pizza", "referee", "dude", "sweet",
     ).forEach { assertEquals(it, old.transform(it)) }
 
     @Test
@@ -179,6 +199,7 @@ class TelexEngineTest {
     @Test
     fun repeatedKeyGivesTheEnglishWord() = check(
         "did" to "đi", "didd" to "did", "đid" to "did", "Didd" to "Did", "ddid" to "did", "dad" to "đa", "dadd" to "dad",
+        "data" to "dât", "dataa" to "data", "photo" to "phôt", "piece" to "piêc", "piecee" to "piece",
         "theme" to "thêm", "themee" to "theme", "photos" to "phốt", "photoos" to "photos", "mama" to "mâm", "mamaa" to "mama",
         "logoo" to "logo", "dogss" to "dogs", "ddojcd" to "dọcd",
     )
