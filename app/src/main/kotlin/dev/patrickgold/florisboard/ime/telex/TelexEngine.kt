@@ -34,7 +34,8 @@ class TelexEngine(
         const val MARKED_VOWELS = "âăêôơư"
         val PLAIN_VOWELS = mapOf('ă' to 'a', 'â' to 'a', 'ê' to 'e', 'ô' to 'o', 'ơ' to 'o', 'ư' to 'u')
 
-        const val ONSET = "(?:ngh|ng|nh|ch|gh|gi|kh|ph|th|tr|qu|[bcdđghklmnpqrstvx])?"
+        // Nhận z trước i trong cách viết như “zị”, không đổi “zoo” thành “zô”.
+        const val ONSET = "(?:ngh|ng|nh|ch|gh|gi|kh|ph|th|tr|qu|z(?=i)|[bcdđghklmnpqrstvx])?"
 
         // Includes the unmarked spellings a word passes through while it is typed, such as "tieng".
         const val NUCLEUS = "(?:uy[eê]|i[eê]|y[eê]|o[aăeo]|u[aâeêoôơy]|ư[oơ]|[aăâeêioôơuưy])"
@@ -47,9 +48,9 @@ class TelexEngine(
         val SYLLABLE = Regex("$ONSET(?:$NUCLEUS$CODA?|$OPEN_NUCLEUS|[aă]k)")
         val CODA_ONLY = Regex("(?:$CODA|k)?")
 
-        /** Vowels that carry no tone as they are, so "life", "use" and "more" are no Vietnamese words. */
         val TONELESS = Regex(".*(?:ak|ie|ye|ue|uo|eu|ieu|yeu|uye|uoi|uou|uu)")
-        val TONELESS_OE = Regex("(?:th|[bcdđgkmnprsv])oe")
+        // Giữ đúng chuỗi phím tiếng Anh thay vì chặn dấu trên cả vần oe.
+        private val ENGLISH_OE = setOf("does", "goes", "more")
 
         /** What each mark key turns the vowels of a word into, wherever in the word the key is typed. */
         val MARKS: Map<Char, Map<String, String>> = mapOf(
@@ -90,7 +91,7 @@ class TelexEngine(
     fun transform(raw: String): String {
         if (raw.isEmpty()) return raw
         val lower = raw.lowercase()
-        if (lower.first() == 'w' || lower in englishWords) return raw
+        if (lower.first() == 'w' || lower in englishWords || lower in ENGLISH_OE) return raw
 
         val base = StringBuilder()
         var tone: Char? = null
@@ -143,7 +144,7 @@ class TelexEngine(
 
     private fun canCarry(word: String): Boolean {
         val start = vowelsOf(word)?.first ?: return false
-        return !TONELESS.matches(word.substring(start)) && !TONELESS_OE.matches(word)
+        return !TONELESS.matches(word.substring(start))
     }
 
     private fun undone(raw: String, at: Int, base: String, tone: Char?): String {

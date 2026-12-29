@@ -51,6 +51,21 @@ class TelexComposerTest {
     }
 
     @Test
+    fun moeAcceptsToneBeforeOrAfterE() {
+        assertEquals("Mọe", type(TelexComposer(), "Moej"))
+        assertEquals("Mọe", type(TelexComposer(), "Moje"))
+        assertEquals("Moej", type(TelexComposer(), "Moejj"))
+    }
+
+    @Test
+    fun initialZDoesNotClearTone() {
+        assertEquals("zị", type(TelexComposer(), "zij"))
+        assertEquals("Zì", type(TelexComposer(), "Zif"))
+        assertEquals("zi", type(TelexComposer(), "zijz"))
+        assertEquals("zij", type(TelexComposer(), "zijj"))
+    }
+
+    @Test
     fun typingBuildsWord() {
         assertEquals("tiếng", type(TelexComposer(), "tieengs"))
     }
