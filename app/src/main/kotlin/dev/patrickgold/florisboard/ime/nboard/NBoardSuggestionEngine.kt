@@ -79,11 +79,33 @@ class NBoardSuggestionEngine internal constructor(
 
     private val unmarkedWords by lazy { dictionary.keys.mapTo(HashSet(), NBoardText::normalize) }
 
-    /** Hashes of the English words, sorted: a set of 100,000 strings would take megabytes. */
+    /** Hash and frequency of each English word, sorted by hash: a map of 50,000 strings would take megabytes. */
     private val english by lazy {
-        // Every other part is a word. No Regex.findAll(), as Android copies the whole text for each match.
-        openAsset("data.json").use { it.readText() }.split('"')
-            .filterIndexed { i, _ -> i % 2 == 1 }.map { it.hashCode() }.toIntArray().apply { sort() }
+        // Every other part is a word, followed by ": 255, ". No Regex.findAll(), as Android copies the whole text.
+        val parts = openAsset("data.json").use { it.readText() }.split('"')
+        val entries = ArrayList<Long>(parts.size / 2)
+        var i = 1
+        while (i + 1 < parts.size) {
+            val frequency = parts[i + 1].trim(':', ' ', ',').toIntOrNull() ?: 0
+            entries += (parts[i].hashCode().toLong() shl 8) or frequency.toLong()
+            i += 2
+        }
+        entries.sort()
+        entries.toLongArray()
+    }
+    /** How common [word] is as English text, or 0 if it is no English word. */
+    private fun englishFrequency(word: String): Int {
+        val hash = word.hashCode().toLong()
+        val entries = english
+        var low = 0
+        var high = entries.lastIndex
+        while (low <= high) {
+            val mid = (low + high) ushr 1
+            val entry = entries[mid]
+            val key = entry shr 8
+            if (key < hash) low = mid + 1 else if (key > hash) high = mid - 1 else return (entry and 0xff).toInt()
+        }
+        return 0
     }
 
     private fun isUsersOwnWord(word: String) =
@@ -146,7 +168,7 @@ class NBoardSuggestionEngine internal constructor(
         val lower = word.lowercase()
         if (lower.length < 3 || word.drop(1) != lower.drop(1) || DRAWN_OUT.containsMatchIn(lower) ||
             // Whoever types "khong" without any marks means it.
-            lower in unmarkedWords || lower in ChatWords || isUsersOwnWord(lower) || english.binarySearch(lower.hashCode()) >= 0
+            lower in unmarkedWords || lower in ChatWords || isUsersOwnWord(lower)
         ) return emptyList()
         val spelling = telexKeys(lower)
         if (spelling in candidates.value) return emptyList()
@@ -154,13 +176,21 @@ class NBoardSuggestionEngine internal constructor(
         if (typed.any { it !in 'a'..'z' }) return emptyList()
         val typedTouches = touches.takeLast(typed.length)
             .takeIf { recent -> recent.map { it.key }.joinToString("") == typed }
-        val unchanged = if (NBoardText.normalize(lower) in unmarkedWords) UNMARKED_WORD else UNKNOWN_WORD
+        val english = englishFrequency(lower)
+        val unchanged = when {
+            NBoardText.normalize(lower) in unmarkedWords -> UNMARKED_WORD
+            // English competes with Vietnamese by frequency instead of blocking corrections outright.
+            english > 0 -> logProbability(english)
+            else -> UNKNOWN_WORD
+        }
         // Counts as if the user had typed 100 words like everyone else before.
         val typedTotal = unigram.values.sum() + 100.0
         val dictionaryFollowers = dictionaryFollowers(previous)
         val prefix = NBoardText.normalize(previous) + "\u0001"
         val userFollowers = bigram.filterKeys { it.startsWith(prefix) }
-        val userFollowersTotal = userFollowers.values.sum() + 5.0
+        val userFollowersTotal = userFollowers.values.sum() + 1.0
+        // Touch positions do not tell an English word from a Telex slip, so English competes without them.
+        val candidateTouches = if (english > 0) null else typedTouches
         val scores = candidates.value.values.mapNotNull { candidate ->
             if (abs(candidate.spellings.first().length - typed.length) > 3) return@mapNotNull null
             val rank = dictionaryFollowers.indexOf(candidate.text)
@@ -172,8 +202,8 @@ class NBoardSuggestionEngine internal constructor(
             // Anything less likely than this does not change the result.
             val budget = expected - unchanged + LEAD
             val mistakes = minOf(
-                candidate.spellings.minOf { mistakes(typed, it, typedTouches, budget) },
-                candidate.unmarked.minOfOrNull { mistakes(typed, it, typedTouches, budget) + LEFT_OUT_MARKS }
+                candidate.spellings.minOf { mistakes(typed, it, candidateTouches, budget) },
+                candidate.unmarked.minOfOrNull { mistakes(typed, it, candidateTouches, budget) + LEFT_OUT_MARKS }
                     ?: Double.POSITIVE_INFINITY,
             )
             if (mistakes > budget) null else candidate.text to expected - mistakes

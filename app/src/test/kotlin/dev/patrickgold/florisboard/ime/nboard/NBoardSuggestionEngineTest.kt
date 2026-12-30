@@ -64,15 +64,35 @@ class NBoardSuggestionEngineTest {
     }
 
     @Test
-    fun englishWordsAreNotTakenForMistypedTelex() {
+    fun englishWordsCompeteWithVietnameseInsteadOfBeingBlocked() {
         val engine = engine()
-        engine.suggest("queen")
-        val english = Regex("\"([a-z]+)\":").findAll(java.io.File("src/main/assets/ime/dict/data.json").readText())
-        val changed = english.map { it.groupValues[1] }
-            .filter { engine.autoCorrection(it) != null }.toList()
-        assertEquals(emptyList(), changed)
+        engine.suggest("a")
+        for (word in listOf(
+            "the", "and", "hello", "world", "shop", "phone", "photo", "text", "more", "use", "life",
+            "queen", "sorry", "google", "seo",
+        )) {
+            assertEquals(null, engine.autoCorrection(word), word)
+        }
+        // "quad" is rare English, one key from the Telex spelling of "quá". After the user has committed
+        // "xa quá" once, the keyboard learns the phrase and fixes the same slip.
+        engine.learn("xa quá ")
+        assertEquals("quá", engine.autoCorrection("quad", previous = "xa"))
+        assertEquals(null, engine.autoCorrection("quad", previous = "tôi"))
+        engine.keep("quad")
+        assertEquals(null, engine.autoCorrection("quad", previous = "xa"))
     }
 
+    @Test
+    fun commonEnglishWordsAreKept() {
+        val engine = engine()
+        engine.suggest("a")
+        val data = java.io.File("src/main/assets/ime/dict/data.json").readText()
+        val top = Regex("\"([a-z]+)\": (\\d+)").findAll(data)
+            .map { it.groupValues[1] to it.groupValues[2].toInt() }
+            .sortedByDescending { it.second }.take(1000).map { it.first }.toList()
+        val changed = top.filter { engine.autoCorrection(it) != null }.map { it to engine.autoCorrection(it) }
+        assertTrue(changed.isEmpty(), changed.toString())
+    }
     @Test
     fun aMistakeTypedOnceIsStillCorrectedUntilTheUserUndoesIt() {
         val store = FakeStore()
